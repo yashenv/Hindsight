@@ -1,0 +1,73 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {engine}=require('../src/engine.cjs');
+const now=Date.now();
+const issues=engine({op:'demoIssues'});
+function setup(){
+ let s=engine({op:'seed',now}),i=0;
+ return {
+  get state(){return s;},
+  ctx(options={}){return {now,actor:'dev',canReview:false,issue:issues[0],id:String(++i),readableSourceKeys:['OPS-31'],...options}},
+  apply(cmd,options={}){s=engine({op:'apply',state:s,cmd,ctx:this.ctx(options)});return s;},
+  present(options={}){return engine({op:'present',state:s,ctx:this.ctx(options)})}
+ };
+}
+const c='export-worker';
+const lead={actor:'lead',canReview:true};
+const edit={type:'propose',cardId:c,question:'Is the worker picking up jobs?',keepLabel:'No jobs',altLabel:'Jobs are being picked up',body:'Inspect job errors before restarting a healthy worker.',reason:'Restarting did not help while the worker was already healthy.'};
+function failAndPropose(s){
+ const runId=s.apply({type:'start',mode:'live',cardId:c}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'});
+ return s.apply({...edit,runId}).proposals.at(-1).id;
+}
+test('live correction requires a second reviewer; old versions stay pinned; later tickets use the revision',()=>{
+ const s=setup(),id=failAndPropose(s);
+ assert.equal(s.state.cards[0].versions.length,1);
+ assert.throws(()=>s.apply({type:'review',id,decision:'approve'},{canReview:true}),/different reviewer/);
+ assert.throws(()=>s.apply({type:'review',id,decision:'approve'},{actor:'lead'}),/Only a project reviewer/);
+ s.apply({type:'review',id,decision:'approve'},lead);
+ assert.equal(s.state.cards[0].versions[0].root,'restart');
+ assert.equal(s.state.cards[0].versions[1].nodes[s.state.cards[0].versions[1].root].text,edit.question);
+ assert.equal(s.state.runs[0].version,1);
+ assert.equal(s.apply({type:'start',mode:'live',cardId:c},{issue:issues[1]}).runs.at(-1).version,2);
+});
+test('exact signals required and stale playbooks abstain',()=>{
+ const s=setup();
+ assert.equal(s.present({issue:issues[2]}).matches.length,0);
+ assert.equal(s.present({now:now+100*86400000}).matches.length,0);
+ assert.throws(()=>s.apply({type:'start',mode:'live',cardId:c},{issue:issues[2]}),/does not match/);
+});
+test('practice is stored separately and cannot affect live timing or denominator',()=>{
+ const s=setup();
+ const live=s.apply({type:'start',mode:'live',cardId:c}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId:live,outcome:'helped'},{now:now+42000});
+ const practice=s.apply({type:'start',mode:'practice',cardId:c}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId:practice,outcome:'helped'});
+ const x=s.present().metrics[0];
+ assert.deepEqual([x.started,x.applicable,x.helped,x.medianMs,x.practiceCompleted],[1,1,1,42000,1]);
+ assert.throws(()=>s.apply({type:'start',mode:'live',cardId:c}),/already exists/);
+});
+test('read model hides other actors, unreadable source references, and someone else’s draft',()=>{
+ const s=setup();failAndPropose(s);
+ const view=s.present({actor:'peer',readableSourceKeys:[]});
+ assert.equal(view.proposals.length,0);assert.equal(view.runs.length,0);
+ assert.equal(JSON.stringify(view).includes('OPS-31'),true); // current issue is already verified
+ s.apply({type:'review',id:s.state.proposals[0].id,decision:'approve'},lead);
+ assert.equal(s.present({issue:issues[1],readableSourceKeys:[]}).cards[0].versions.at(-1).source,null);
+});
+test('a competing old draft cannot overwrite the published branch',()=>{
+ const s=setup(),id=failAndPropose(s);
+ const issue=issues[1];
+ const runId=s.apply({type:'start',mode:'live',cardId:c},{issue}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'},{issue});
+ const stale=s.apply({...edit,runId},{issue}).proposals.at(-1).id;
+ s.apply({type:'review',id,decision:'approve'},lead);
+ assert.throws(()=>s.apply({type:'review',id:stale,decision:'approve'},lead),/Guidance changed/);
+});
+test('draft new playbook becomes available only after review',()=>{
+ const s=setup();
+ const id=s.apply({type:'newCard',title:'Clipped invoice',signals:'invoice, clipped',body:'Check the browser preview zoom.'},{issue:issues[2]}).proposals[0].id;
+ assert.equal(s.present({issue:issues[2]}).matches.length,0);
+ s.apply({type:'review',id,decision:'approve'},lead);
+ assert.equal(s.present({issue:issues[2]}).matches[0].id,id);
+});

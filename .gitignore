@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+.demo-state.json
+engine/target/
+src/engine-bytes.cjs
+*.tsbuildinfo
+.DS_Store
