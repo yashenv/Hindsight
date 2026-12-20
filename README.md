@@ -1,4 +1,6 @@
-# Memory Box • Next.js + Rust
+# Hindsight • Next.js + Rust
+
+**Turn hindsight into the next responder's first check.** Formerly "Memory Box."
 
 A Jira-friendly playbook: capture the guidance that worked, practice it, and let a second responder review corrections. Both the local demo and the Forge app call the same Rust engine. There is no dependency on an external API or hosting provider.
 
@@ -47,7 +49,7 @@ The generated `src/engine-bytes.cjs` embeds the Wasm program so the Forge backen
 
 No app was registered, deployed, or published. A clean install and a two-account test are still required.
 
-1. Use the latest Forge CLI, log in with your own account, and run `forge register "Memory Box"` in this directory. This adds your app ID to the manifest. Don't paste credentials into chat or the project.
+1. Use the latest Forge CLI, log in with your own account, and run `forge register "Hindsight"` in this directory. This adds your app ID to the manifest. Don't paste credentials into chat or the project.
 2. Run `npm ci`, `npm run build:forge`, `forge lint`, and `forge deploy`. For a separate site, try [`forge install --demo-site`](https://developer.atlassian.com/platform/forge/provision-a-demo-development-site/). Avoid company production Jira for prototype testing.
 3. Add two fictional tickets with “Photo export jobs stuck at 0%” and one unrelated ticket. A reviewer with Jira project-admin permissions can load synthetic playbooks from **Playbooks** on a fresh installation. With distinct test accounts, verify that a responder can propose but not approve, a second reviewer can publish, and the new branch appears on the next issue. Verify practice does not change live counts, and the unrelated issue abstains.
 4. If submitting to Codegeist, [deploy to Forge production and enable external Sharing](https://developer.atlassian.com/platform/forge/distribute-your-apps/#start-sharing-your-app) to generate the judge install link. Show the flow using synthetic data.

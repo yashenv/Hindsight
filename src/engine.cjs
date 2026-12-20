@@ -3,7 +3,7 @@ const mod=new WebAssembly.Module(Buffer.from(encoded,'base64'));
 const w=new WebAssembly.Instance(mod).exports;
 function engine(request){
  const buf=Buffer.from(JSON.stringify(request),'utf8');
- if(!buf.length||buf.length>500000)throw new Error('Memory Box input is too large.');
+ if(!buf.length||buf.length>500000)throw new Error('Hindsight input is too large.');
  const ptr=w.reserve(buf.length);
  let out=0,len=0;
  try{

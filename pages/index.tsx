@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import type {Card,Command,Model,Run} from '../src/types';
-const forge=process.env.NEXT_PUBLIC_MEMORY_BOX_FORGE==='1';
+const forge=process.env.NEXT_PUBLIC_HINDSIGHT_FORGE==='1';
 type Role='responder'|'reviewer';
 type Tab='ticket'|'library'|'review'|'outcomes';
 const names:Record<Tab,string>={ticket:'This ticket',library:'Playbooks',review:'Review',outcomes:'Outcomes'};
@@ -17,7 +17,7 @@ async function request(issueId:string,role:Role,command?:Command):Promise<Model>
  }
  const res=await fetch('./api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({issueId,role,command})});
  const payload=await res.json();
- if(!res.ok)throw new Error(payload.error||'Memory Box could not load.');
+ if(!res.ok)throw new Error(payload.error||'Hindsight could not load.');
  return payload;
 }
 type Field=[string,string,string,number,boolean];
@@ -48,7 +48,7 @@ function ProposalForm({run,onSave,onCancel,busy}:{run?:Run;onSave:(c:Command)=>v
   <div className="actions"><button className="primary" type="submit" disabled={busy}>Send for review</button><button type="button" className="plain" onClick={onCancel}>Cancel</button></div>
  </form>;
 }
-export default function MemoryBox(){
+export default function Hindsight(){
  const [model,setModel]=useState<Model>();
  const [issue,setIssue]=useState('demo-31'),[role,setRole]=useState<Role>('responder');
  const [tab,setTab]=useState<Tab>('ticket'),[card,setCard]=useState<string>(),[active,setActive]=useState<string>();
@@ -106,7 +106,7 @@ export default function MemoryBox(){
     {coach&&<p role="status" className="quiet">{coach}</p>}
     {!practice&&<div><button className="plain" disabled={busy} onClick={()=>void outcome('not-applicable')}>Not applicable</button></div>}
    </>:practice?<div><button className="primary" disabled={busy} onClick={()=>void perform(cmd('finish'),'Practice finished.')}>Finish practice</button></div>:
-   <><p className="muted">Record what happened after you checked. Memory Box doesn’t execute this guidance.</p>
+   <><p className="muted">Record what happened after you checked. Hindsight doesn’t execute this guidance.</p>
     <div className="actions">{['helped','did-not-help','not-applicable'].map(x=><button key={x} disabled={busy} className={x==='helped'?'primary':'secondary'} onClick={()=>void outcome(x)}>{labels[x]}</button>)}</div></>}
    </>}
   </article>;
@@ -127,15 +127,15 @@ export default function MemoryBox(){
   </article>;
  }
  return <>
-  <Head><title>Memory Box</title><meta name="description" content="Review, practise, and improve Jira incident guidance."/></Head>
+  <Head><title>Hindsight</title><meta name="description" content="Review, practise, and improve Jira incident guidance."/></Head>
   <main id="app">
-   <header className="brand"><span className="mark" aria-hidden="true">M</span><h1>Memory Box</h1><span className="badge">{forge?'Jira project':'Fictional demo'}</span></header>
+   <header className="brand"><span className="mark" aria-hidden="true">H</span><h1>Hindsight</h1><span className="badge">{forge?'Jira project':'Fictional demo'}</span></header>
    {model?.demo&&<aside className="demo-bar" aria-label="Demo controls">
     <label>Ticket<select aria-label="Demo ticket" value={issue} disabled={busy} onChange={e=>{setIssue(e.target.value);navigate('ticket')}}>{model.demoIssues?.map(i=><option key={i.id} value={i.id}>{i.key} · {i.summary}</option>)}</select></label>
     <label>Role<select aria-label="Demo role" value={role} disabled={busy} onChange={e=>{setRole(e.target.value as Role);setActive(undefined);setDraft(false)}}><option value="responder">Responder</option><option value="reviewer">Reviewer</option></select></label>
     <button className="plain" disabled={busy} onClick={()=>void perform({type:'reset'},'Demo reset.',()=>navigate('ticket'))}>Reset demo</button>
    </aside>}
-   {model&&<nav aria-label="Memory Box views">{(Object.keys(names) as Tab[]).map(k=><button key={k} disabled={busy} aria-current={k===tab?'page':undefined} onClick={()=>navigate(k)}>{names[k]}</button>)}</nav>}
+   {model&&<nav aria-label="Hindsight views">{(Object.keys(names) as Tab[]).map(k=><button key={k} disabled={busy} aria-current={k===tab?'page':undefined} onClick={()=>navigate(k)}>{names[k]}</button>)}</nav>}
    <div className="announcements" aria-live="polite">{notice&&<p className="notice">{notice}</p>}{error&&<p role="alert" className="error">{error} <button className="plain" onClick={()=>void request(issue,role).then(m=>{setModel(m);setError('')}).catch(()=>{})}>Refresh</button></p>}</div>
    {!model&&!error&&<p role="status">Loading playbooks…</p>}
    {model&&tab==='ticket'&&<section className="section"><p className="issue-key">{model.issue.key}</p><h2>{model.issue.summary}</h2>

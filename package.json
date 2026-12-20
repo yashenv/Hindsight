@@ -1,5 +1,5 @@
 {
-  "name": "memory-box-next",
+  "name": "hindsight-for-jira",
   "version": "0.2.0",
   "description": "",
   "scripts": {
@@ -7,7 +7,7 @@
     "build": "node tools/embed-engine.cjs && next build --webpack && node tools/forge-assets.cjs",
     "start": "node tools/serve.cjs",
     "typecheck": "tsc --noEmit",
-    "build:forge": "MEMORY_BOX_FORGE=1 npm run build",
+    "build:forge": "HINDSIGHT_FORGE=1 npm run build",
     "build:demo": "npm run build && node tools/copy-demo.cjs",
     "test:browser": "node test/browser.cjs"
   },

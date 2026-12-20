@@ -8,7 +8,7 @@ const {engine}=rust;
 const resolver=new Resolver();
 async function contextFor(context){
  const issueId=context.extension?.issue?.id;
- if(!issueId||!context.accountId) throw new Error('Open Memory Box from a Jira issue.');
+ if(!issueId||!context.accountId) throw new Error('Open Hindsight from a Jira issue.');
  const res=await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}?fields=project,summary,labels`);
  if(!res.ok) throw new Error('This issue is not available to your Jira account.');
  const issue=await res.json();
@@ -16,7 +16,7 @@ async function contextFor(context){
  if(!projectId||!/^\d+$/.test(projectId)) throw new Error('The Jira project could not be verified.');
  const auth=await api.asUser().requestJira(route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS`);
  const permissions=auth.ok?await auth.json():{};
- return {key:'mb:'+projectId+':',actor:context.accountId,canReview:permissions.permissions?.ADMINISTER_PROJECTS?.havePermission===true,
+ return {key:'hs:'+projectId+':',actor:context.accountId,canReview:permissions.permissions?.ADMINISTER_PROJECTS?.havePermission===true,
   issue:{id:issue.id,key:issue.key,summary:issue.fields.summary,labels:issue.fields.labels??[]},demo:false};
 }
 // Each revision key is immutable. Conditional writes stop two concurrent reviewers

@@ -3,8 +3,8 @@ const path=require('node:path');
 const fs=require('node:fs');
 const {randomUUID}=require('node:crypto');
 const {engine}=require('../src/engine.cjs');
-const root=path.resolve(process.env.MEMORY_BOX_PUBLIC || path.join(__dirname,fs.existsSync(path.join(__dirname,'../demo-out/index.html'))?'../demo-out':'../out'));
-const file=path.resolve(process.env.MEMORY_BOX_DEMO_STATE||path.join(__dirname,'../.demo-state.json'));
+const root=path.resolve(process.env.HINDSIGHT_PUBLIC || path.join(__dirname,fs.existsSync(path.join(__dirname,'../demo-out/index.html'))?'../demo-out':'../out'));
+const file=path.resolve(process.env.HINDSIGHT_DEMO_STATE||path.join(__dirname,'../.demo-state.json'));
 const demoIssues=engine({op:'demoIssues'});
 function load(){try{return JSON.parse(fs.readFileSync(file,'utf8'))}catch(e){if(e.code!=='ENOENT')throw e;return engine({op:'seed',now:Date.now()})}}
 function save(state){const tmp=file+'.'+process.pid+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state),{mode:0o600});fs.renameSync(tmp,file);}
@@ -35,4 +35,4 @@ const server=http.createServer(async (req,res)=>{
   if(req.method==='HEAD')res.end();else fs.createReadStream(f).pipe(res);
  }catch(err){reply(res,400,{error:err instanceof Error?err.message:'Something failed.'})}
 });
-server.listen(port,'127.0.0.1',()=>console.log('Memory Box demo: http://127.0.0.1:'+port));
+server.listen(port,'127.0.0.1',()=>console.log('Hindsight demo: http://127.0.0.1:'+port));

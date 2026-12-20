@@ -5,9 +5,9 @@ const {mkdtempSync,rmSync}=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 (async()=>{
- const folder=mkdtempSync(path.join(tmpdir(),'memory-box-e2e-'));
+ const folder=mkdtempSync(path.join(tmpdir(),'hindsight-e2e-'));
  const port=process.env.TEST_PORT||'3217',url='http://127.0.0.1:'+port;
- const host=spawn(process.execPath,['tools/serve.cjs'],{env:{...process.env,PORT:port,MEMORY_BOX_DEMO_STATE:path.join(folder,'state.json')},stdio:['ignore','pipe','inherit']});
+ const host=spawn(process.execPath,['tools/serve.cjs'],{env:{...process.env,PORT:port,HINDSIGHT_DEMO_STATE:path.join(folder,'state.json')},stdio:['ignore','pipe','inherit']});
  let browser;
  try{
   await new Promise((resolve,reject)=>{host.stdout.once('data',resolve);host.once('error',reject);host.once('exit',c=>reject(Error('demo stopped '+c)))});
@@ -41,10 +41,10 @@ const assert=require('node:assert/strict');
   const v2=page.locator('.metric').filter({hasText:'Exports stuck at 0%'}).filter({hasText:'Version 2'});
   const vals=await v2.locator('dd').allTextContents();
   assert.deepEqual([vals[0],vals[1],vals[4]],['1 / 1','1 / 1 live runs','1 / 1 runs']);
-  await page.screenshot({path:path.join(tmpdir(),'memory-box-next-desktop.png'),fullPage:true});
+  await page.screenshot({path:path.join(tmpdir(),'hindsight-desktop.png'),fullPage:true});
   await page.getByLabel('Demo ticket').selectOption('demo-33');await text('No approved match');
   await page.setViewportSize({width:375,height:800});
-  await page.screenshot({path:path.join(tmpdir(),'memory-box-next-mobile.png'),fullPage:true});
+  await page.screenshot({path:path.join(tmpdir(),'hindsight-mobile.png'),fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.reload();await button('Outcomes').click();await v2.waitFor();
   assert.deepEqual(faults,[]);

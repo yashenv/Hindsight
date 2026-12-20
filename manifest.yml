@@ -1,7 +1,7 @@
 modules:
   jira:issuePanel:
-    - key: memory-box-panel
-      title: Memory Box
+    - key: hindsight-panel
+      title: Hindsight
       resource: main
       icon: resource:main;icon.svg
       resolver:

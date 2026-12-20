@@ -1,5 +1,5 @@
 [package]
-name = "memory_box_engine"
+name = "hindsight_engine"
 version = "0.2.0"
 edition = "2021"
 [lib]
