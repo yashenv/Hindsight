@@ -46,13 +46,13 @@ function ProposalForm({run,current,improve,cards=[],onSave,onCancel,busy}:{run?:
   {long?<textarea name={key} placeholder={placeholder} minLength={minLength} maxLength={maxLength} rows={3} required/>:<input name={key} placeholder={placeholder} minLength={minLength} maxLength={maxLength} required/>}
  </label>;
  return <form className="proposal" onSubmit={submit} onInput={e=>{const t=e.target as HTMLInputElement;if(t.name==='signals')setWords(t.value)}}>
-  <h3>{run?(improve?'Suggest an improvement':'Propose a better first check'):'Propose a playbook'}</h3>
+  <h3>{run?(improve?'Suggest an improvement':'Add a check before this step'):'Propose a playbook'}</h3>
   <p className="muted">{run?'Add a yes/no check before the current step. A reviewer approves it before anyone sees it. ':''}Don’t paste customer details, credentials, or restricted ticket content.</p>
   {run?<>
-   {field(['question','A yes/no question to check first','Is the worker picking up jobs?',5,185,false])}
-   {field(['body','If the answer is “'+alt+'”, do this instead','Inspect job errors before restarting…',8,540,true])}
+   {field(['question','A yes/no question to check first','What was different about this ticket? Ask it as yes/no.',5,185,false])}
+   {field(['body','If the answer is “'+alt+'”, do this instead','The step that worked, or what to try instead…',8,540,true])}
    {current&&<p className="caption">If “{keep}”, the current step stays: {current}</p>}
-   {field(['reason','What did this ticket tell you?','The restart did not help because…',8,340,true])}
+   {field(['reason','What did this ticket tell you?','The current step didn’t fit because…',8,340,true])}
    <details className="rename"><summary>Rename the answers (optional)</summary>
     <label>Answer that keeps the current step<input name="keepLabel" value={keep} onChange={e=>setKeep(e.target.value)} minLength={1} maxLength={68} required/></label>
     <label>Answer that uses your new step<input name="altLabel" value={alt} onChange={e=>setAlt(e.target.value)} minLength={1} maxLength={68} required/></label>
@@ -217,9 +217,11 @@ export default function Hindsight(){
      <header className="row"><h3>{q.title??model.cards.find(c=>c.id===q.cardId)?.title??'Correction'}</h3><span className="badge">{q.selfApproved?'Approved (demo self-review)':q.status[0].toUpperCase()+q.status.slice(1)}</span></header>
      {q.source&&<p className="caption">Source: {q.source}</p>}
      {q.kind==='branch'?<>{(()=>{const c=model.cards.find(c=>c.id===q.cardId),base=c?.versions.find(v=>v.number===q.baseVersion),cur=q.node?base?.nodes[q.node]?.text:undefined;
-      return <div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag">New check</span><span>{q.question}</span></p><ul className="branches">
+      // Say where the new check goes: at the start, or after which answer.
+      const parent=base&&q.node&&base.root!==q.node?Object.values(base.nodes).flatMap(n=>(n.choices??[]).filter(x=>x.next===q.node).map(x=>({q:n.text,a:x.label})))[0]:undefined;
+      return <><p className="caption">{parent?'Placed after “'+parent.q+'” → '+parent.a:'Placed at the start of the playbook'}</p><div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag">New check</span><span>{q.question}</span></p><ul className="branches">
        <li><span className="answer">{q.keepLabel}</span><div className="flow-step"><span className="tag">Keep</span><span>{cur??'The current step.'}</span></div></li>
-       <li className="taken"><span className="answer">{q.altLabel}</span><div className="flow-step"><span className="tag">New</span><span>{q.body}</span></div></li></ul></div></div>})()}
+       <li className="taken"><span className="answer">{q.altLabel}</span><div className="flow-step"><span className="tag">New</span><span>{q.body}</span></div></li></ul></div></div></>})()}
       <p className="quiet">Evidence: {q.reason}</p></>:<><p className="caption">Matching words: {q.signals?.join(', ')}</p>
       {q.question?<div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag">Check</span><span>{q.question}</span></p><ul className="branches">
        <li><span className="answer">No</span><div className="flow-step"><span className="tag">Do</span><span>{q.body}</span></div></li>

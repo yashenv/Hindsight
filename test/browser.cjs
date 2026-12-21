@@ -21,6 +21,9 @@ const assert=require('node:assert/strict');
   await button('Open guidance').first().click();await button('Start live guidance').click();
   await button('Didn’t help').click();await button('Propose a correction').click();
   // The correction form asks three things; the yes/no answer labels have defaults.
+  await text('Add a check before this step');
+  // Placeholders are generic, not tied to the demo's export playbook.
+  assert.equal(/worker|restart/i.test(await page.locator('form.proposal').evaluate(f=>[...f.querySelectorAll('[placeholder]')].map(x=>x.placeholder).join(' '))),false);
   const edit={question:'Is the worker picking up jobs?',keepLabel:'No',altLabel:'Yes',
    body:'Inspect individual job errors before restarting a healthy worker.',reason:'Restarting did not help with a healthy worker.'};
   assert.equal(await page.locator('form.proposal [name]:visible').count(),3);
@@ -33,6 +36,7 @@ const assert=require('node:assert/strict');
   assert.equal(await button('Approve and publish').count(),0);
   await page.getByLabel('Demo role').selectOption('reviewer');
   await text('Demo mode is on');
+  await text('Placed at the start of the playbook');
   await button('Approve and publish').click();await text('Published a new version');
   await page.getByLabel('Demo role').selectOption('responder');
   await page.getByLabel('Demo ticket').selectOption('demo-32');
@@ -80,6 +84,15 @@ const assert=require('node:assert/strict');
   await page.getByLabel('Demo role').selectOption('responder');await button('This ticket').click();
   await button('Open guidance').first().click();
   assert.equal(await page.locator('.flow .answer').count(),2);
+  // A later correction made inside a lane says where it goes in Review.
+  await button('Start live guidance').click();await button('Yes').click();
+  await button('Didn’t help').click();await button('Propose a correction').click();
+  for(const [k,v] of Object.entries({question:'Does it happen only in Safari?',body:'Check the line-clamp and overflow rules for Safari.',reason:'The breakpoint was fine; only Safari clipped the text.'}))await page.locator('[name="'+k+'"]').fill(v);
+  await button('Send for review').click();await text('Sent for review');
+  await page.getByLabel('Demo role').selectOption('reviewer');await button('Review').click();
+  await text('Placed after “Is the text clipped only on mobile?” → Yes');
+  await button('Reject').click();
+  await page.getByLabel('Demo role').selectOption('responder');await button('This ticket').click();
   await page.setViewportSize({width:375,height:800});
   await page.screenshot({path:path.join(tmpdir(),'hindsight-mobile.png'),fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

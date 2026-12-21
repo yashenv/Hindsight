@@ -159,3 +159,23 @@ test('a yes/no check on a new playbook needs both the question and the Yes step'
  assert.throws(()=>s.apply({...base,question:'Is the text clipped only on mobile?'},{issue:issues[2]}),/altBody must be/);
  assert.throws(()=>s.apply({...base,altBody:'Check the mobile CSS breakpoint.'},{issue:issues[2]}),/question/);
 });
+test('a later correction forks inside the lane it was made in, leaving the other lane as it was',()=>{
+ const s=setup();
+ // Engineer 2 adds the first fork (version 2).
+ s.apply({type:'review',id:failAndPropose(s,lead),decision:'approve'},lead);
+ // Engineer 4, on another ticket, answers "Jobs are being picked up", lands on that lane's step, and it doesn't help.
+ const issue=issues[1];
+ const runId=s.apply({type:'start',mode:'live',cardId:c},{issue}).runs.at(-1).id;
+ s.apply({type:'choose',cardId:c,runId,index:1},{issue});
+ s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'},{issue});
+ const id=s.apply({type:'propose',cardId:c,runId,question:'Do all failed jobs show the same error?',keepLabel:'No',altLabel:'Yes',
+  body:'Roll back the last deploy of the export worker.',reason:'Every job failed with one error that started after a deploy.'},{issue}).proposals.at(-1).id;
+ s.apply({type:'review',id,decision:'approve'},lead);
+ const v=s.state.cards[0].versions[2],root=v.nodes[v.root];
+ assert.equal(v.number,3);
+ assert.equal(root.text,edit.question,'the first question stays first');
+ const [keep,alt]=root.choices.map(x=>v.nodes[x.next]);
+ assert.equal(keep.text,s.state.cards[0].versions[1].nodes[root.choices[0].next].text,'the other lane is untouched');
+ assert.equal(alt.kind,'check');assert.equal(alt.text,'Do all failed jobs show the same error?');
+ assert.deepEqual(alt.choices.map(x=>[x.label,v.nodes[x.next].text]),[['No',edit.body],['Yes','Roll back the last deploy of the export worker.']]);
+});
