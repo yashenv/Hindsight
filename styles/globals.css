@@ -118,7 +118,11 @@ dl,dd{margin:0}dt{font-weight:600}dd{color:var(--muted)}.metric-list{font-varian
 .branches>li>.flow-check>.flow-q::before{border-color:var(--lane)}
 .branches>li.taken>.answer{background:var(--lane);color:#fff}
 .branches:has(>li.taken)>li:not(.taken){opacity:.5}
-.here>.flow-q,.flow-step.here{box-shadow:0 0 0 2px var(--gold);border-radius:10px}
+.flow-step.here{box-shadow:0 0 0 2px var(--gold);border-radius:10px}
+/* The current check: ring the question text only, starting past the graph dot, and fill the dot. */
+.here>.flow-q::after{content:"";position:absolute;inset:-5px -8px -5px 20px;border:2px solid var(--gold);border-radius:10px;pointer-events:none}
+.here>.flow-q::before{background:var(--gold);border-color:var(--gold-deep)}
+.here>.flow-q{padding-left:30px}
 
 /* version history echoes the graph: one trunk, one dot per version */
 .history{list-style:none;margin:0;padding:0;display:grid}
