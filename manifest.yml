@@ -18,6 +18,7 @@ modules:
         - The playbook didn't help here. Draft a correction
       actions:
         - hindsight-find-playbooks
+        - hindsight-search-playbooks
         - hindsight-get-playbook
         - hindsight-read-ticket
         - hindsight-similar-playbooks
@@ -28,6 +29,7 @@ modules:
       name: Hindsight
       tools:
         - hindsight-find-playbooks
+        - hindsight-search-playbooks
         - hindsight-get-playbook
         - hindsight-read-ticket
         - hindsight-similar-playbooks
@@ -46,6 +48,23 @@ modules:
           type: string
           required: false
           description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+    - key: hindsight-search-playbooks
+      name: Search a project's playbooks
+      function: search-playbooks
+      actionVerb: GET
+      description: |
+        Search one Jira project's Hindsight playbooks from a problem description, when no ticket exists yet. If there is a ticket, use Find Hindsight playbooks instead.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: "The Jira project key, for example MOBL or PLAT, without a ticket number. Leave empty to use the project open in Jira. Required outside Jira."
+        problem:
+          title: Problem
+          type: string
+          required: true
+          description: "What is going wrong, in a sentence, for example: invoice text is cut off in Safari."
     - key: hindsight-get-playbook
       name: Get a Hindsight playbook
       function: get-playbook
@@ -171,6 +190,8 @@ modules:
       handler: index.handler
     - key: find-playbooks
       handler: index.findPlaybooks
+    - key: search-playbooks
+      handler: index.searchPlaybooks
     - key: get-playbook
       handler: index.getPlaybook
     - key: read-ticket

@@ -13,10 +13,13 @@ const issues={
   comment:{comments:[{body:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Restarting the worker fixed it.'}]}]}}]}}}
 };
 issues['10067']=issues['MOBL-67'];
+const projects={MOBL:{id:'10000',key:'MOBL',name:'Mobile Dev'},PLAT:{id:'20000',key:'PLAT',name:'Platform'},SECR:{id:'30000',key:'SECR',name:'Secret'}};
 const asUser=mock.fn(()=>({requestJira:async url=>{
  const m=url.match(/^\/rest\/api\/3\/issue\/([^?]+)/);
  if(m){const i=issues[m[1]];return {ok:!!i,json:async()=>i}}
- if(url.startsWith('/rest/api/3/mypermissions'))return {ok:true,json:async()=>({permissions:{ADMINISTER_PROJECTS:{havePermission:true}}})};
+ const pr=url.match(/^\/rest\/api\/3\/project\/([^?]+)/);
+ if(pr){const x=projects[pr[1]];return {ok:!!x,json:async()=>x}}
+ if(url.startsWith('/rest/api/3/mypermissions'))return {ok:true,json:async()=>({permissions:{ADMINISTER_PROJECTS:{havePermission:true},BROWSE_PROJECTS:{havePermission:!url.includes('projectId=30000')}}})};
  return {ok:false,json:async()=>({})};
 }}));
 mock.module('@forge/api',{defaultExport:{asUser},namedExports:{route:(s,...v)=>s.reduce((a,x,i)=>a+x+(i<v.length?v[i]:''),'')}});
@@ -73,4 +76,38 @@ test('a correction needs the caller\'s recorded outcome, then goes to review',as
  assert.equal(r.error,undefined,r.error);
  assert.equal(r.newCheck,'Is the consumer disconnected?');
  assert.match(r.ifNo,/^keeps the current step: Verify there is no active job/);
+});
+
+test('a project search finds playbooks from a description, with no ticket',async()=>{
+ const r=await app.searchPlaybooks({projectKey:'mobl',problem:'Photo exports: the export job is stuck',context:{accountId:'acct-1'}});
+ assert.equal(r.error,undefined,r.error);
+ assert.deepEqual(r.project,{key:'MOBL',name:'Mobile Dev'});
+ assert.equal(r.playbooks[0].playbook,'Exports stuck at 0%');
+ assert.deepEqual(r.playbooks[0].matchedWords,['export','stuck']);
+ assert.match(r.playbooks[0].steps,/^Do: /);
+ assert.ok(!r.otherPlaybooks.some(p=>p.playbook==='Exports stuck at 0%'));
+});
+
+test('a project search with no shared words still lists playbooks to judge by meaning',async()=>{
+ const r=await app.searchPlaybooks({projectKey:'MOBL',problem:'Downloads frozen',context:{accountId:'acct-1'}});
+ assert.deepEqual(r.playbooks,[]);
+ assert.ok(r.otherPlaybooks.some(p=>p.playbook==='Exports stuck at 0%'));
+});
+
+test('a project search stays inside the named project and the caller\'s access',async()=>{
+ const ask=x=>app.searchPlaybooks({problem:'export stuck',context:{accountId:'acct-1'},...x});
+ const plat=await ask({projectKey:'PLAT'});
+ assert.equal(plat.error,undefined,plat.error);
+ assert.deepEqual([plat.playbooks,plat.otherPlaybooks],[[],[]]);
+ assert.match((await ask({projectKey:'NOPE'})).error,/not available to your Jira account/);
+ assert.match((await ask({projectKey:'SECR'})).error,/not available to your Jira account/);
+ assert.match((await ask({projectKey:'MOBL-67'})).error,/not a Jira project key/);
+ assert.match((await ask({})).error,/Which project\?/);
+ assert.match((await ask({projectKey:'MOBL',problem:' '})).error,/Describe the problem/);
+ assert.match((await app.searchPlaybooks({projectKey:'MOBL',problem:'export stuck'})).error,/signed-in/);
+});
+
+test('in Rovo a project search defaults to the open project',async()=>{
+ const r=await app.searchPlaybooks({problem:'export stuck',context:{accountId:'acct-1',jira:{projectKey:'MOBL'}}});
+ assert.equal(r.project.key,'MOBL');
 });

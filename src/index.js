@@ -10,6 +10,8 @@ import respond from './respond.cjs';
 import tools from './tools-core.cjs';
 const {engine}=rust,{safe,fail}=respond;
 
+const NO_CONSENT='Hindsight could not act as you in Jira. If you are using an MCP client, allow Hindsight under Connected apps in your Atlassian account, then try again.';
+
 const resolver=new Resolver();
 async function contextFor(context){
  const issueId=context.extension?.issue?.id;
@@ -22,7 +24,7 @@ async function contextForIssue(issueRef,accountId){
  if(!issueRef||!accountId) throw fail('Open Hindsight from a Jira issue.');
  let res;
  try{res=await api.asUser().requestJira(route`/rest/api/3/issue/${issueRef}?fields=project,summary,labels`)}
- catch{throw fail('Hindsight could not act as you in Jira. If you are using an MCP client, allow Hindsight under Connected apps in your Atlassian account, then try again.')}
+ catch{throw fail(NO_CONSENT)}
  if(!res.ok) throw fail('Ticket '+issueRef+' is not available to your Jira account.');
  const issue=await res.json();
  const projectId=issue.fields?.project?.id;
@@ -31,6 +33,22 @@ async function contextForIssue(issueRef,accountId){
  const permissions=auth.ok?await auth.json():{};
  return {key:'hs:'+projectId+':',actor:accountId,canReview:permissions.permissions?.ADMINISTER_PROJECTS?.havePermission===true,
   issue:{id:issue.id,key:issue.key,summary:issue.fields.summary,labels:issue.fields.labels??[]},demo:false};
+}
+// The same per-project store, reached by project key when no ticket exists yet. Read only.
+async function contextForProject(projectKey,accountId){
+ if(!accountId) throw fail('Hindsight needs a signed-in Jira account.');
+ const denied=()=>fail('Project '+projectKey+' is not available to your Jira account.');
+ let res;
+ try{res=await api.asUser().requestJira(route`/rest/api/3/project/${projectKey}`)}
+ catch{throw fail(NO_CONSENT)}
+ if(!res.ok) throw denied();
+ const project=await res.json();
+ if(!project.id||!/^\d+$/.test(project.id)) throw fail('The Jira project could not be verified.');
+ // Project admins can load project details without being allowed to see its tickets.
+ const auth=await api.asUser().requestJira(route`/rest/api/3/mypermissions?projectId=${project.id}&permissions=BROWSE_PROJECTS`);
+ if(!auth.ok||(await auth.json()).permissions?.BROWSE_PROJECTS?.havePermission!==true) throw denied();
+ return {key:'hs:'+project.id+':',actor:accountId,canReview:false,project:{key:project.key,name:project.name},
+  issue:{id:'',key:'',summary:'',labels:[]},demo:false};
 }
 // Each revision key is immutable. Conditional writes stop two concurrent reviewers
 // from publishing conflicting edits. A coherent latest snapshot uses point reads.
@@ -78,9 +96,11 @@ export const handler=resolver.getDefinitions();
 
 // ---- Rovo agent and MCP tools. Same actions for both; they read or propose, never publish.
 const ISSUE_KEY=/^[A-Z][A-Z0-9_]+-\d+$/;
+const PROJECT_KEY=/^[A-Z][A-Z0-9_]+$/;
+const accountOf=(payload,context)=>payload?.context?.accountId??context?.principal?.accountId??context?.accountId;
 function tool(run){
  return safe(async(payload,context)=>{
-  const accountId=payload?.context?.accountId??context?.principal?.accountId??context?.accountId;
+  const accountId=accountOf(payload,context);
   const typed=String(payload?.issueKey??'').trim().toUpperCase();
   const issueRef=typed||payload?.context?.jira?.issueKey||payload?.context?.jira?.issueId;
   if(!issueRef) throw fail('Which ticket? Give a Jira issue key such as MOBL-67.');
@@ -102,6 +122,24 @@ export const findPlaybooks=tool(async({c,model})=>({
  playbooks:model.matches.map(m=>{const card=model.cards.find(x=>x.id===m.id);return card&&{...versionView(card,model.metrics),matchedWords:m.hits}}).filter(Boolean),
  note:model.matches.length?'Best match first. '+panelHint(c):'No approved playbook matches this ticket yet. Once it is resolved, a playbook can be drafted from it.'
 }));
+// Search before a ticket exists: a project key and a description stand in for the ticket.
+export const searchPlaybooks=safe(async(payload,context)=>{
+ const typed=String(payload?.projectKey??'').trim().toUpperCase();
+ const projectKey=typed||payload?.context?.jira?.projectKey;
+ if(!projectKey) throw fail('Which project? Give a Jira project key such as MOBL.');
+ if(typed&&!PROJECT_KEY.test(typed)) throw fail('"'+payload.projectKey+'" is not a Jira project key. Use one like MOBL, without a ticket number.');
+ const problem=String(payload?.problem??'').trim().slice(0,1000);
+ if(!problem) throw fail('Describe the problem in a sentence, for example "invoice text is cut off in Safari".');
+ const c=await contextForProject(projectKey,accountOf(payload,context));
+ c.issue.summary=problem;
+ const model=await present((await latest(c.key)).state,c);
+ const view=card=>({...versionView(card,model.metrics),lastReviewed:card.lastReviewed?new Date(card.lastReviewed).toISOString().slice(0,10):null});
+ const matched=new Set(model.matches.map(m=>m.id));
+ return {project:c.project,problem,
+  playbooks:model.matches.map(m=>({...view(model.cards.find(x=>x.id===m.id)),matchedWords:m.hits})),
+  otherPlaybooks:tools.similar(model.cards.filter(x=>!matched.has(x.id)),{title:problem}).map(x=>view(model.cards.find(card=>card.id===x.id))),
+  note:'"playbooks" share matching words with the problem. "otherPlaybooks" do not, or are overdue for review: use one only if it clearly describes the same problem, and say so. To follow a playbook and record an outcome, create a ticket and use its Hindsight panel.'};
+});
 export const getPlaybook=tool(async({payload,model})=>{
  const card=tools.findCard(model.cards,payload.playbook);
  return {...versionView(card,model.metrics),
