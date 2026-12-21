@@ -5,6 +5,8 @@
  --ink:#1f1736;--muted:#544a75;--faint:#6c638c;--rule:#e4def0;--rule-strong:#cfc6e2;--surface:#f2eef9;--surface-2:#e9e3f4;--paper:#fbfafe;
  --gold:#c9a96e;--gold-deep:#7e6029;--on-gold:#1b132d;
  --lane1:#0b7a51;--lane2:#946000;--lane3:#2a6dc0;--lane4:#bd3a22;--danger:#b5321c;--ok:#0b7a51;
+ /* what each colour means: violet = version, blue = a check, gold = matched or waiting */
+ --violet:#5a35a8;--violet-bg:#e9e0fb;--blue:#20599f;--blue-bg:#e0ebfa;--gold-bg:#f6ebd3;--gold-ink:#6d5119;--ok-bg:#dcf1e7;--ok-ink:#08643f;--danger-bg:#fbe6e1;
  --serif:"Instrument Serif","Iowan Old Style","Palatino Linotype",Georgia,serif;
  font:14px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--paper);
  font-feature-settings:"tnum" 0;-webkit-font-smoothing:antialiased}
@@ -13,10 +15,10 @@
 h1,h2,h3,h4,p{margin:0}
 h1{font-family:var(--serif);font-size:21px;font-weight:400;letter-spacing:0}
 h2{font-family:var(--serif);font-size:27px;line-height:1.15;font-weight:400;letter-spacing:-.005em;max-width:52ch;overflow-wrap:anywhere}
-h3{font-family:var(--serif);font-size:21px;line-height:1.25;font-weight:400;overflow-wrap:anywhere;max-width:62ch}
-h4{font-size:13px;font-weight:600;color:var(--muted);margin-top:8px}
+h3{font-family:var(--serif);font-size:22px;line-height:1.25;font-weight:400;overflow-wrap:anywhere;max-width:62ch}
+h4{font-size:15px;font-weight:600;color:var(--violet);margin-top:10px}
 .muted{color:var(--muted);max-width:66ch}.caption,.issue-key{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.issue-key{font-weight:600;color:var(--faint)}.lead{font-size:15px;max-width:62ch}
+.issue-key{font-weight:600;color:var(--faint)}.lead{font-size:15.5px;max-width:62ch}
 
 /* header and tabs */
 .brand{display:flex;align-items:center;gap:9px;margin-bottom:14px}
@@ -36,12 +38,21 @@ nav button[aria-current]{color:var(--ink);background:var(--surface-2)}
 .guide{display:grid;gap:10px;padding:16px 0 4px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
 .section>.guide+.guide{padding-top:16px}
 .row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.badge{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:1px 9px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge.ver{color:var(--violet);background:var(--violet-bg)}
+.badge.pending{color:var(--gold-ink);background:var(--gold-bg)}.badge.approved{color:var(--ok-ink);background:var(--ok-bg)}
+.badge.rejected,.badge.overdue{color:var(--danger);background:var(--danger-bg)}
+.words,.run-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px}.words>span:first-child,.run-meta>span:first-child{margin-right:3px}
+.chip{padding:0 8px;border-radius:6px;border:1px solid var(--rule-strong);color:var(--muted)}.chip.hit{color:var(--gold-ink);background:var(--gold-bg);border-color:transparent;font-weight:600}
+/* how often it helped: the number people look for */
+.score{font-size:13px;font-weight:600;color:var(--ok-ink);font-variant-numeric:tabular-nums}.score.bad{color:var(--danger)}.score.none{color:var(--faint);font-weight:400}
+.score.big{font-size:19px;line-height:1.3}.score.big.none{font-size:15px}
+.more>summary{font-size:13px;font-weight:500;color:var(--muted)}
 /* the one surface: what to do right now */
 .run-block{display:grid;gap:12px;padding:20px;border-radius:14px;background:var(--surface);border:1px solid var(--rule);overflow-wrap:anywhere}
 .run-block h3{font-size:24px}
 .empty{display:grid;gap:4px;padding:16px 0;border-top:1px solid var(--rule)}
-.step-kind{font-size:12.5px;font-weight:600;color:var(--muted)}
+.step-kind{font-size:13px;font-weight:600;color:var(--ok-ink)}.step-kind.check{color:var(--blue)}
 
 /* controls */
 button,input,textarea,select{font:inherit}
@@ -98,7 +109,7 @@ dl,dd{margin:0}dt{font-weight:600}dd{color:var(--muted)}.metric-list{font-varian
 /* Playbook graph: a trunk with a dot per check, smooth curves forking into coloured
    lanes, and a dot where each answer starts its lane. */
 .flow{--trunk:var(--rule-strong);display:grid;gap:8px}
-.tag{font-size:12px;font-weight:600;color:var(--muted);margin-right:8px}
+.tag{font-size:12px;font-weight:600;color:var(--muted);margin-right:8px}.tag.do,.tag.new{color:var(--ok-ink)}.tag.check{color:var(--blue)}
 .flow-check{position:relative}
 .flow-q{position:relative;padding-left:22px;font-weight:600}
 .flow-q::before{content:"";position:absolute;left:0;top:.4em;width:10px;height:10px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
@@ -126,7 +137,8 @@ dl,dd{margin:0}dt{font-weight:600}dd{color:var(--muted)}.metric-list{font-varian
 
 /* version history echoes the graph: one trunk, one dot per version */
 .history{list-style:none;margin:0;padding:0;display:grid}
-.history>li{position:relative;display:grid;gap:2px;padding:0 0 14px 22px;border-left:2px solid var(--rule-strong);margin-left:4px}
+.history .change{font-weight:500}
+.history>li{position:relative;display:grid;gap:3px;padding:0 0 14px 22px;border-left:2px solid var(--rule-strong);margin-left:4px}
 .history>li:last-child{border-left-color:transparent;padding-bottom:0}
 .history>li::before{content:"";position:absolute;box-sizing:border-box;left:-7px;top:.35em;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--muted)}
 .history>li:first-child::before{background:var(--gold);border-color:var(--gold)}

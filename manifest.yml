@@ -3,14 +3,14 @@ modules:
     - key: hindsight-panel
       title: Hindsight
       resource: main
-      icon: resource:main;icon.svg
+      icon: resource:main;hindsight-logo.svg
       resolver:
         function: resolver
   rovo:agent:
-    - key: hindsight-agent
+    - key: hindsight-playbook-agent
       name: Hindsight
       description: Finds reviewed incident playbooks for a Jira ticket and drafts new playbooks and corrections for review.
-      icon: resource:main;icon.svg
+      icon: resource:main;hindsight-logo.svg
       prompt: resource:agent;prompt.md
       conversationStarters:
         - What does Hindsight say about this ticket?

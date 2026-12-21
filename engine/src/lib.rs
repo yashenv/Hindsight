@@ -125,7 +125,7 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
    }else{
     let card=am(&mut s,"cards").iter_mut().find(|c|c["id"]==p["cardId"]).ok_or("Playbook is unavailable.")?;
     let before=version(card,0);let number=n(before,"number");
-    require(number==n(&p,"baseVersion"),"Guidance changed. Reject the old draft and make a new one.")?;
+    require(number==n(&p,"baseVersion"),"The playbook changed. Reject the old draft and make a new one.")?;
     let check=format!("check-{}",t(&p,"id"));let alt=format!("alt-{}",t(&p,"id"));let target=t(&p,"node");
     let root=if t(before,"root")==target{&check}else{t(before,"root")}.to_string();
     let mut nodes=before["nodes"].clone();
@@ -164,7 +164,7 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  if kind=="propose"{
   // A correction can follow a step that failed or one that worked but could be safer;
   // "not applicable" means the playbook did not fit, so there is nothing to correct.
-  require(mode=="live"&&!t(run,"final").is_empty(),"Record how the live guidance went first.")?;
+  require(mode=="live"&&!t(run,"final").is_empty(),"Record how the playbook went on this ticket first.")?;
   require(t(run,"final")!="not-applicable","This playbook did not fit the ticket, so there is nothing to correct.")?;
   require(n(run,"version")==current_num,"This playbook has already changed.")?;
   require(!a(&s,"proposals").iter().any(|p|p["runId"]==cmd["runId"]&&t(p,"status")=="pending"),"A correction is already pending for this run.")?;

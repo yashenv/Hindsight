@@ -92,7 +92,7 @@ test('a competing old draft cannot overwrite the published branch',()=>{
  s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'},{issue});
  const stale=s.apply({...edit,runId},{issue}).proposals.at(-1).id;
  s.apply({type:'review',id,decision:'approve'},lead);
- assert.throws(()=>s.apply({type:'review',id:stale,decision:'approve'},lead),/Guidance changed/);
+ assert.throws(()=>s.apply({type:'review',id:stale,decision:'approve'},lead),/The playbook changed/);
 });
 test('draft new playbook becomes available only after review',()=>{
  const s=setup();

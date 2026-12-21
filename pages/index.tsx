@@ -5,9 +5,12 @@ const forge=process.env.NEXT_PUBLIC_HINDSIGHT_FORGE==='1';
 type Role='responder'|'reviewer';
 type Tab='ticket'|'library'|'review'|'outcomes';
 const names:Record<Tab,string>={ticket:'This ticket',library:'Playbooks',review:'Review',outcomes:'Outcomes'};
-const labels:Record<string,string>={helped:'Helped mitigate','did-not-help':'Didn’t help','not-applicable':'Not applicable',practiced:'Practice finished'};
+const labels:Record<string,string>={helped:'Helped','did-not-help':'Didn’t help','not-applicable':'Not applicable',practiced:'Practice finished'};
 const hints:Record<string,string>={helped:'The step fixed or contained the issue.','did-not-help':'Right kind of issue, but this step didn’t fix it. You can propose a better step.','not-applicable':'This playbook doesn’t fit this ticket. It won’t count for or against it.'};
 const day=(ms?:number)=>ms?new Date(ms).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'';
+const Ver=({n}:{n:number})=><span className="badge ver">Version {n}</span>;
+const Words=({label,list,hit}:{label:string;list:string[];hit?:boolean})=><p className="words caption"><span>{label}</span>{list.map(x=><span key={x} className={hit?'chip hit':'chip'}>{x}</span>)}</p>;
+const Helped=({m,big}:{m?:{helped:number;applicable:number};big?:boolean})=><p className={(big?'score big':'score')+(!m?.applicable?' none':m.helped?'':' bad')}>{m?.applicable?'Helped '+m.helped+' of '+m.applicable:'No reports yet'}</p>;
 const newest=(c:Card)=>c.versions[c.versions.length-1];
 const elapsed=(n:number|null)=>n==null?'—':n<1000?'<1 s':n<60000?Math.round(n/1000)+' s':(n/60000).toFixed(1)+' min';
 const old=(c:Card)=>Date.now()-c.lastReviewed>90*86400000;
@@ -76,8 +79,8 @@ function Flow({v,path=[],at}:{v:Version;path?:Run['path'];at?:string}){
  function step(id:string):ReactNode{
   const s=v.nodes[id];if(!s||seen.has(id))return null;seen.add(id);
   const here=id===at?' here':'';
-  if(s.kind!=='check')return <div className={'flow-step'+here}><span className="tag">Do</span><span>{s.text}</span></div>;
-  return <div className={'flow-check'+here}><p className="flow-q"><span className="tag">Check</span><span>{s.text}</span></p>
+  if(s.kind!=='check')return <div className={'flow-step'+here}><span className="tag do">Do</span><span>{s.text}</span></div>;
+  return <div className={'flow-check'+here}><p className="flow-q"><span className="tag check">Check</span><span>{s.text}</span></p>
    <ul className="branches">{s.choices?.map(c=><li key={c.label} className={taken.has(id+'>'+c.label)?'taken':undefined}><span className="answer">{c.label}</span>{step(c.next)}</li>)}</ul></div>;
  }
  return <div className="flow" role="group" aria-label={'Version '+v.number+' steps'}>{step(v.root)}</div>;
@@ -85,7 +88,7 @@ function Flow({v,path=[],at}:{v:Version;path?:Run['path'];at?:string}){
 function added(prev:Version|undefined,v:Version){
  if(!prev)return 'First version';
  const q=Object.values(v.nodes).find(n=>n.kind==='check'&&!prev.nodes[n.id]);
- return q?'Added check: '+q.text:'Guidance updated';
+ return q?'Added check: '+q.text:'Steps updated';
 }
 export default function Hindsight(){
  const [model,setModel]=useState<Model>();
@@ -110,16 +113,16 @@ export default function Hindsight(){
  function start(c:Card,mode:Run['mode']){
   const found=model?.runs.findLast(r=>r.cardId===c.id&&r.version===newest(c).number&&r.mode===mode&&(mode==='live'||!r.final));
   if(found){setActive(found.id);if(found.final&&mode==='live')setNotice('This ticket already has a result for version '+found.version+'.');return;}
-  void perform({type:'start',cardId:c.id,mode},mode==='live'?'Live guidance started.':'Practice started. Nothing runs on your systems.',
+  void perform({type:'start',cardId:c.id,mode},mode==='live'?'Started. Record how it went when you’re done.':'Practice started. Nothing runs on your systems.',
    m=>setActive(m.runs.findLast(r=>r.cardId===c.id&&r.mode===mode)?.id));
  }
  function renderCard(c:Card,match?:string[],best=true){
   const v=newest(c);
   return <article className="guide" key={c.id}>
-   <header className="row"><h3>{c.title}</h3><span className="badge">{old(c)?'Review overdue':'Version '+v.number}</span></header>
-   <p className="caption">{match?'Matched '+match.length+' of '+c.signals.length+' words: ':'Matching words: '}{(match??c.signals).join(', ')}</p>
+   <header className="row"><h3>{c.title}</h3>{old(c)?<span className="badge overdue">Review overdue</span>:<Ver n={v.number}/>}</header>
+   <Words label={match?'Matched on':'Matching words'} list={match??c.signals} hit={!!match}/>
    <p className="lead">{v.nodes[v.root].text}</p>
-   <div className="actions"><button className={best?'primary':'secondary'} onClick={()=>open(c)}>{match?'Open guidance':'Open playbook'}</button></div>
+   <div className="actions"><button className={best?'primary':'secondary'} onClick={()=>open(c)}>Open playbook</button></div>
   </article>;
  }
  function runView(c:Card,r:Run){
@@ -129,30 +132,27 @@ export default function Hindsight(){
   const pending=model?.proposals.some(p=>p.runId===r.id&&p.status==='pending');
   const latest=v.number===newest(c).number,correctable=r.final==='did-not-help'||r.final==='helped';
   return <article className="run-block">
-   <p className="caption">{practice?'Practice run':'Live guidance'}, version {v.number}</p>
+   <p className="run-meta caption"><span>{practice?'Practice run':'On this ticket'}</span><Ver n={v.number}/></p>
    {r.path.length>0&&<ol className="path" aria-label="Your answers so far">{r.path.map((x,i)=><li key={i}><span className="muted">{v.nodes[x.node]?.text}</span> <strong>{x.label}</strong></li>)}</ol>}
    {!r.final&&r.path.length>0&&<div><button className="plain" disabled={busy} onClick={()=>void perform(cmd('back'),'Answer cleared. Choose again.')}>Change answer</button></div>}
    {r.final?<>
-    {practice?<><h3>Practice finished</h3><p className="muted">Practice is counted separately from live outcomes.</p></>:
-     <><h3>You recorded “{labels[r.final]}” for {model?.issue.key} on version {v.number}.</h3>
-     <p className="muted">Each ticket keeps one result per playbook version, so Outcomes can’t count the same ticket twice.</p></>}
-    {!practice&&r.final==='not-applicable'&&<p className="muted">It doesn’t count for or against this playbook.</p>}
+    {practice?<h3>Practice finished</h3>:<h3>You recorded “{labels[r.final]}” for {model?.issue.key} on version {v.number}.</h3>}
     {!practice&&correctable&&(!latest?<p className="muted">This playbook has a newer version since this run.</p>:
      pending?<p className="quiet">{model?.demoMode&&model.canReview?'Waiting for review. Demo mode is on, so you can approve it yourself in Review.':'Waiting for a second person to review.'}</p>:
-     draft?<ProposalForm run={r} current={step?.text} improve={r.final==='helped'} onSave={x=>void perform(x,'Sent for review. Published guidance is unchanged until it’s approved.',()=>setDraft(false))} onCancel={()=>setDraft(false)} busy={busy}/>:
+     draft?<ProposalForm run={r} current={step?.text} improve={r.final==='helped'} onSave={x=>void perform(x,'Sent for review. The playbook stays the same until it’s approved.',()=>setDraft(false))} onCancel={()=>setDraft(false)} busy={busy}/>:
      <div><button className={r.final==='did-not-help'?'primary':'secondary'} onClick={()=>setDraft(true)}>{r.final==='did-not-help'?'Propose a correction':'Suggest an improvement'}</button></div>)}
    </>:<>
-   <p className="step-kind">{step.kind==='check'?'Check':'Do this'}</p><h3>{step.text}</h3>
+   <p className={'step-kind '+step.kind}>{step.kind==='check'?'Check':'Do this'}</p><h3>{step.text}</h3>
    {step.kind==='check'?<>
-    {practice&&<p className="muted">In this drill, the answer is “{step.choices?.at(-1)?.label}”. Pick the matching finding.</p>}
+    {practice&&<p className="muted">In this drill, the answer is “{step.choices?.at(-1)?.label}”. Pick it to continue.</p>}
     <div className="actions answers">{step.choices?.map((choice,index)=><button key={choice.next} disabled={busy} className="secondary" onClick={()=>{
-     if(practice&&index!==step.choices!.length-1){setCoach('That finding isn’t supported by the observation. Try again.');return}
-     setCoach('');void perform(cmd('choose',{index}),'Finding recorded.');
+     if(practice&&index!==step.choices!.length-1){setCoach('Not quite. The answer in this drill is “'+step.choices?.at(-1)?.label+'”.');return}
+     setCoach('');void perform(cmd('choose',{index}),'Answer saved.');
     }}>{choice.label}</button>)}</div>
     {coach&&<p role="status" className="quiet warn">{coach}</p>}
     {!practice&&<p className="caption"><button className="plain inline" disabled={busy} aria-describedby={'hint-na-'+r.id} onClick={()=>void outcome('not-applicable')}>Not applicable</button> <span id={'hint-na-'+r.id}>{hints['not-applicable']}</span></p>}
    </>:practice?<div><button className="primary" disabled={busy} onClick={()=>void perform(cmd('finish'),'Practice finished.')}>Finish practice</button></div>:
-   <><p className="muted">How did it go? Hindsight doesn’t run anything; you record what happened.</p>
+   <><p className="muted">Try the step, then record how it went.</p>
     <div className="outcomes">{['helped','did-not-help','not-applicable'].map(x=><div key={x} className="outcome">
      <button disabled={busy} className={x==='helped'?'primary':'secondary'} aria-describedby={'hint-'+x+'-'+r.id} onClick={()=>void outcome(x)}>{labels[x]}</button>
      <p className="caption" id={'hint-'+x+'-'+r.id}>{hints[x]}</p></div>)}</div></>}
@@ -166,28 +166,27 @@ export default function Hindsight(){
   const mine=model?.runs.findLast(r=>r.cardId===c.id&&r.version===v.number&&r.mode==='live');
   const metric=(n:number)=>model?.metrics.find(m=>m.cardId===c.id&&m.version===n);
   return <article className="guide">
-   <header className="row"><h3>{c.title}</h3><span className="badge">Version {v.number}</span></header>
-   {v.note&&<p className="quiet">Latest change: {v.note}{v.source?' (from '+v.source+')':''}</p>}
-   <h4>How it branches</h4>
+   <header className="row"><h3>{c.title}</h3><Ver n={v.number}/></header>
+   <h4>Steps</h4>
    <Flow v={v}/>
-   {old(c)?<p className="quiet warn">Review overdue. This guidance will not appear on new tickets.</p>:
+   {old(c)?<p className="quiet warn">Review overdue. This playbook won’t be suggested on new tickets.</p>:
     <div className="actions">
-     {model?.matches.some(m=>m.id===c.id)&&<button disabled={busy} className="primary" onClick={()=>start(c,'live')}>{mine?.final?'View your result':mine?'Continue live guidance':'Start live guidance'}</button>}
+     {model?.matches.some(m=>m.id===c.id)&&<button disabled={busy} className="primary" onClick={()=>start(c,'live')}>{mine?.final?'View your result':mine?'Continue on this ticket':'Start on this ticket'}</button>}
      <button disabled={busy} className="secondary" onClick={()=>start(c,'practice')}>Practise this playbook</button>
     </div>}
    <h4>Version history</h4>
    <ol className="history">{[...c.versions].reverse().map(x=>{const m=metric(x.number),i=c.versions.indexOf(x);return <li key={x.number}>
-    <p><strong>Version {x.number}</strong> <span className="caption">{[day(x.at),x.source&&x.source!=='Demo fixture'?'from '+x.source:x.source].filter(Boolean).join(', ')}</span></p>
-    <p>{added(c.versions[i-1],x)}</p>
+    <p><Ver n={x.number}/> <span className="caption">{[day(x.at),x.source&&x.source!=='Demo fixture'?'from '+x.source:x.source].filter(Boolean).join(', ')}</span></p>
+    <p className="change">{added(c.versions[i-1],x)}</p>
     {x.note&&<p className="muted">Why: {x.note}</p>}
-    <p className="caption">{m&&m.applicable?'Helped '+m.helped+' of '+m.applicable+' live reports':'No live reports yet'}</p>
+    <Helped m={m}/>
    </li>})}</ol>
   </article>;
  }
  return <>
-  <Head><title>Hindsight</title><meta name="description" content="Review, practise, and improve Jira incident guidance."/></Head>
+  <Head><title>Hindsight</title><meta name="description" content="Review, practise, and improve playbooks for Jira incidents."/></Head>
   <main id="app">
-   <header className="brand"><span className="mark" aria-hidden="true">H</span><h1>Hindsight</h1><span className="context">{forge?'Jira project':'Fictional demo'}</span></header>
+   <header className="brand"><span className="mark" aria-hidden="true">H</span><h1>Hindsight</h1>{!forge&&<span className="context">Fictional demo</span>}</header>
    {model?.demo&&<aside className="demo-bar" aria-label="Demo controls">
     <label>Ticket<select aria-label="Demo ticket" value={issue} disabled={busy} onChange={e=>{setIssue(e.target.value);navigate('ticket')}}>{model.demoIssues?.map(i=><option key={i.id} value={i.id}>{i.key} · {i.summary}</option>)}</select></label>
     <label>Role<select aria-label="Demo role" value={role} disabled={busy} onChange={e=>{setRole(e.target.value as Role);setActive(undefined);setDraft(false)}}><option value="responder">Responder</option><option value="reviewer">Reviewer</option></select></label>
@@ -198,49 +197,50 @@ export default function Hindsight(){
    {!model&&!error&&<p role="status">Loading playbooks…</p>}
    {model&&tab==='ticket'&&<section className="section"><p className="issue-key">{model.issue.key}</p><h2>{model.issue.summary}</h2>
     {selected?<><button className="plain back" onClick={clear}>Back to suggestions</button>{details(selected)}</>:<>
-     <p className="muted">Suggested from this ticket’s summary and labels. Check the evidence before acting.</p>
-     {model.matches.length?model.matches.map((m,i)=>{const c=model.cards.find(x=>x.id===m.id);return c?renderCard(c,m.hits,i===0):null}):<div className="empty"><h3>No approved match</h3><p>Check the actual evidence, or draft guidance once the incident is understood.</p></div>}
-     <button className="plain" onClick={()=>setDraft(!draft)}>Propose guidance from this ticket</button>
+     <p className="muted">Suggested from this ticket’s summary and labels.</p>
+     {model.matches.length?model.matches.map((m,i)=>{const c=model.cards.find(x=>x.id===m.id);return c?renderCard(c,m.hits,i===0):null}):<div className="empty"><h3>No playbook matches yet</h3><p>Once this is fixed, add one so the next person has it.</p></div>}
+     <button className="plain" onClick={()=>setDraft(!draft)}>Propose a playbook from this ticket</button>
      {draft&&<ProposalForm cards={model.cards} busy={busy} onCancel={()=>setDraft(false)} onSave={x=>void perform(x,'Sent for review.',()=>setDraft(false))}/>}
     </>}
    </section>}
-   {model&&tab==='library'&&<section className="section"><h2>Playbook library</h2><p className="muted">Live tickets and practice use the same approved version.</p>
-    {selected?<><button className="plain back" onClick={clear}>Back to library</button>{details(selected)}</>:model.cards.length?model.cards.map(c=>renderCard(c)):
-    <><p className="quiet">No playbooks yet. Propose one from a ticket.</p>{model.canReview&&<button className="secondary" disabled={busy} onClick={()=>void perform({type:'seed'},'Fictional fixtures added.')}>Load fictional demo playbooks</button>}</>}
+   {model&&tab==='library'&&<section className="section"><h2>Playbooks</h2>
+    {selected?<><button className="plain back" onClick={clear}>Back to playbooks</button>{details(selected)}</>:model.cards.length?model.cards.map(c=>renderCard(c)):
+    <><p className="quiet">No playbooks yet. Propose one from a ticket.</p>{model.canReview&&<button className="secondary" disabled={busy} onClick={()=>void perform({type:'seed'},'Demo playbooks added.')}>Load fictional demo playbooks</button>}</>}
    </section>}
-   {model&&tab==='review'&&<section className="section"><h2>Review queue</h2><p className="muted">A second person with review access must approve a change before it goes live.</p>
+   {model&&tab==='review'&&<section className="section"><h2>Review queue</h2>{!model.demoMode&&<p className="muted">A second person with review access must approve a change before it goes live.</p>}
     {model.demoMode&&<div className="demo-note" role="note"><p><strong>Demo mode is on.</strong> You can approve your own corrections, so one person can try the whole loop. Real projects need a second reviewer.</p>
      {model.canReview&&<button className="plain" disabled={busy} onClick={()=>void perform({type:'endDemo'},'Demo mode is off. Changes now need a second reviewer.')}>Turn off demo mode</button>}</div>}
     <button className="plain" onClick={()=>setHistory(!history)}>{history?'Show pending only':'Show review history'}</button>
     {!model.proposals.some(q=>history||q.status==='pending')&&<p className="quiet">Nothing pending.</p>}
     {model.proposals.filter(q=>history||q.status==='pending').map(q=><article className="guide" key={q.id}>
-     <header className="row"><h3>{q.title??model.cards.find(c=>c.id===q.cardId)?.title??'Correction'}</h3><span className="badge">{q.selfApproved?'Approved (demo self-review)':q.status[0].toUpperCase()+q.status.slice(1)}</span></header>
+     <header className="row"><h3>{q.title??model.cards.find(c=>c.id===q.cardId)?.title??'Correction'}</h3><span className={'badge '+q.status}>{q.selfApproved?'Approved (demo self-review)':q.status[0].toUpperCase()+q.status.slice(1)}</span></header>
      {q.source&&<p className="caption">Source: {q.source}</p>}
      {q.kind==='branch'?<>{(()=>{const c=model.cards.find(c=>c.id===q.cardId),base=c?.versions.find(v=>v.number===q.baseVersion),cur=q.node?base?.nodes[q.node]?.text:undefined;
       // Say where the new check goes: at the start, or after which answer.
       const parent=base&&q.node&&base.root!==q.node?Object.values(base.nodes).flatMap(n=>(n.choices??[]).filter(x=>x.next===q.node).map(x=>({q:n.text,a:x.label})))[0]:undefined;
-      return <><p className="caption">{parent?'Placed after “'+parent.q+'” → '+parent.a:'Placed at the start of the playbook'}</p><div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag">New check</span><span>{q.question}</span></p><ul className="branches">
+      return <><p className="caption">{parent?'Placed after “'+parent.q+'” → '+parent.a:'Placed at the start of the playbook'}</p><div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag check">New check</span><span>{q.question}</span></p><ul className="branches">
        <li><span className="answer">{q.keepLabel}</span><div className="flow-step"><span className="tag">Keep</span><span>{cur??'The current step.'}</span></div></li>
-       <li className="taken"><span className="answer">{q.altLabel}</span><div className="flow-step"><span className="tag">New</span><span>{q.body}</span></div></li></ul></div></div></>})()}
-      <p className="quiet">Evidence: {q.reason}</p></>:<><p className="caption">Matching words: {q.signals?.join(', ')}</p>
-      {q.question?<div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag">Check</span><span>{q.question}</span></p><ul className="branches">
-       <li><span className="answer">No</span><div className="flow-step"><span className="tag">Do</span><span>{q.body}</span></div></li>
-       <li><span className="answer">Yes</span><div className="flow-step"><span className="tag">Do</span><span>{q.altBody}</span></div></li></ul></div></div>:<p>{q.body}</p>}</>}
-     {q.status==='pending'&&model.canReview&&(!q.mine||model.demoMode)&&<div className="actions"><button className="primary" disabled={busy} onClick={()=>void perform({type:'review',decision:'approve',id:q.id},'Published a new version. Subsequent runs will use it.')}>Approve and publish</button><button className="secondary" disabled={busy} onClick={()=>void perform({type:'review',decision:'reject',id:q.id},'Proposal rejected.')}>Reject</button></div>}
+       <li className="taken"><span className="answer">{q.altLabel}</span><div className="flow-step"><span className="tag new">New</span><span>{q.body}</span></div></li></ul></div></div></>})()}
+      <p className="quiet">Evidence: {q.reason}</p></>:<><Words label="Matching words" list={q.signals??[]}/>
+      {q.question?<div className="flow"><div className="flow-check"><p className="flow-q"><span className="tag check">Check</span><span>{q.question}</span></p><ul className="branches">
+       <li><span className="answer">No</span><div className="flow-step"><span className="tag do">Do</span><span>{q.body}</span></div></li>
+       <li><span className="answer">Yes</span><div className="flow-step"><span className="tag do">Do</span><span>{q.altBody}</span></div></li></ul></div></div>:<p>{q.body}</p>}</>}
+     {q.status==='pending'&&model.canReview&&(!q.mine||model.demoMode)&&<div className="actions"><button className="primary" disabled={busy} onClick={()=>void perform({type:'review',decision:'approve',id:q.id},'Published a new version. New runs will use it.')}>Approve and publish</button><button className="secondary" disabled={busy} onClick={()=>void perform({type:'review',decision:'reject',id:q.id},'Proposal rejected.')}>Reject</button></div>}
     </article>)}
    </section>}
-   {model&&tab==='outcomes'&&<section className="section"><h2>Outcome evidence</h2><p className="muted">Compare versions, not people. All live outcomes are self-reported; practice stays separate.</p>
-    {!model.metrics.length&&<p className="quiet">Record a live outcome to start collecting evidence.</p>}
-    {model.metrics.map(m=><article className="guide metric" key={m.cardId+':'+m.version}><header className="row"><h3>{m.title}</h3><span className="badge">Version {m.version}</span></header>
+   {model&&tab==='outcomes'&&<section className="section"><h2>Outcomes</h2><p className="muted">How often each playbook version helped, as reported by the people who used it.</p>
+    {!model.metrics.length&&<p className="quiet">No results yet. They appear here once someone uses a playbook on a ticket.</p>}
+    {model.metrics.map(m=><article className="guide metric" key={m.cardId+':'+m.version}><header className="row"><h3>{m.title}</h3><Ver n={m.version}/></header>
+      <Helped m={m} big/>
+      <details className="more"><summary>More details</summary>
       <dl className="metric-list">
-       <div><dt>Helped / applicable reports</dt><dd>{m.applicable?m.helped+' / '+m.applicable:'No reports yet'}</dd></div>
-       <div><dt>Outcome coverage</dt><dd>{m.reported} / {m.started} live runs</dd></div>
-       <div><dt>Not applicable</dt><dd>{m.notApplicable} reported</dd></div>
-       <div><dt>Median guided time</dt><dd>{elapsed(m.medianMs)}</dd></div>
-       <div><dt>Practice finished</dt><dd>{m.practiceCompleted} / {m.practiceStarted} runs</dd></div>
-      </dl>{m.applicable>0&&m.applicable<5&&<p className="quiet">Small sample; not evidence of a measured improvement.</p>}
+       <div><dt>Recorded a result</dt><dd>{m.reported} of {m.started} runs</dd></div>
+       <div><dt>Not applicable</dt><dd>{m.notApplicable}</dd></div>
+       <div><dt>Typical time from start to “Helped”</dt><dd>{elapsed(m.medianMs)}</dd></div>
+       <div><dt>Practice finished</dt><dd>{m.practiceCompleted} of {m.practiceStarted} runs</dd></div>
+      </dl></details>
     </article>)}
-    <p className="caption">Guided time runs from Start to “Helped mitigate.” It is not overall resolution time.</p>
+    {model.metrics.some(m=>m.applicable>0&&m.applicable<5)&&<p className="caption">Fewer than 5 reports is too few to compare versions.</p>}
    </section>}
   </main>
  </>;
