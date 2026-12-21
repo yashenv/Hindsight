@@ -93,8 +93,14 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
   let sig=trim(cmd,"signals",3,150)?.split(',').map(phrase).filter(|s|!s.is_empty()).collect::<BTreeSet<_>>();
   require((1..=5).contains(&sig.len()),"Provide one to five matching words.")?;
   let body=trim(cmd,"body",8,540)?;
-  am(&mut s,"proposals").push(json!({"id":id,"kind":"new","title":title,"signals":sig,"body":body,
-    "author":actor,"source":source,"at":now,"status":"pending"}));
+  let mut proposal=json!({"id":id,"kind":"new","title":title,"signals":sig,"body":body,
+    "author":actor,"source":source,"at":now,"status":"pending"});
+  // Optional yes/no check: "No" keeps the first step, "Yes" leads to the second.
+  if !t(cmd,"question").trim().is_empty()||!t(cmd,"altBody").trim().is_empty(){
+   proposal["question"]=json!(trim(cmd,"question",5,185)?);
+   proposal["altBody"]=json!(trim(cmd,"altBody",8,540)?);
+  }
+  am(&mut s,"proposals").push(proposal);
   return Ok(s);
  }
  if kind=="review"{
@@ -108,8 +114,14 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
   if decision=="approve"{
    if t(&p,"kind")=="new"{
     require(!a(&s,"cards").iter().any(|c|t(c,"title").eq_ignore_ascii_case(t(&p,"title"))),"That playbook title already exists.")?;
+    let mut nodes=json!({"start":tip("start",t(&p,"body"))});let mut root="start";
+    if !t(&p,"question").is_empty(){
+     nodes["alt"]=tip("alt",t(&p,"altBody"));
+     nodes["check"]=json!({"id":"check","kind":"check","text":p["question"],"choices":[{"label":"No","next":"start"},{"label":"Yes","next":"alt"}]});
+     root="check";
+    }
     am(&mut s,"cards").push(json!({"id":p["id"],"title":p["title"],"signals":p["signals"],"lastReviewed":now,
-     "versions":[{"number":1,"at":now,"source":p["source"],"root":"start","nodes":{"start":tip("start",t(&p,"body"))}}]}));
+     "versions":[{"number":1,"at":now,"source":p["source"],"root":root,"nodes":nodes}]}));
    }else{
     let card=am(&mut s,"cards").iter_mut().find(|c|c["id"]==p["cardId"]).ok_or("Playbook is unavailable.")?;
     let before=version(card,0);let number=n(before,"number");

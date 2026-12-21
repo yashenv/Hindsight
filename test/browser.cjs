@@ -61,6 +61,25 @@ const assert=require('node:assert/strict');
   assert.deepEqual([vals[0],vals[1],vals[4]],['1 / 1','1 / 1 live runs','1 / 1 runs']);
   await page.screenshot({path:path.join(tmpdir(),'hindsight-desktop.png'),fullPage:true});
   await page.getByLabel('Demo ticket').selectOption('demo-33');await text('No approved match');
+  // A new playbook keeps a light form; the yes/no check is optional and starts collapsed.
+  await button('Propose guidance from this ticket').click();
+  assert.equal(await page.locator('form.proposal [name]:visible').count(),3);
+  // Reusing another playbook's words warns before a near-duplicate is proposed.
+  await page.locator('[name="signals"]').fill('export, clipped');
+  await text('Similar playbooks already use these words');
+  await text('Exports stuck at 0%');
+    for(const [k,v] of Object.entries({title:'Invoice text clipped',signals:'invoice',body:'Check the PDF renderer page size.'}))await page.locator('[name="'+k+'"]').fill(v);
+  assert.equal(await page.getByText('Similar playbooks already use these words').count(),0);
+  await page.getByText('Add a yes/no check (optional)').click();
+  await page.locator('[name="question"]').fill('Is the text clipped only on mobile?');
+  await page.locator('[name="altBody"]').fill('Check the mobile CSS breakpoint.');
+  await button('Send for review').click();await text('Sent for review');
+  await page.getByLabel('Demo role').selectOption('reviewer');await button('Review').click();
+  assert.equal(await page.locator('.guide').filter({hasText:'Invoice text clipped'}).locator('.answer').count(),2);
+  await button('Approve and publish').click();await text('Published a new version');
+  await page.getByLabel('Demo role').selectOption('responder');await button('This ticket').click();
+  await button('Open guidance').first().click();
+  assert.equal(await page.locator('.flow .answer').count(),2);
   await page.setViewportSize({width:375,height:800});
   await page.screenshot({path:path.join(tmpdir(),'hindsight-mobile.png'),fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

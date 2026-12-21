@@ -145,3 +145,17 @@ test('a new playbook can be matched on a single word',()=>{
  s.apply({type:'review',id,decision:'approve'},lead);
  assert.equal(s.present({issue:issues[2]}).matches[0].id,id);
 });
+test('a new playbook can start with an optional yes/no check that forks into two steps',()=>{
+ const s=setup();
+ const id=s.apply({type:'newCard',title:'Clipped invoice',signals:'invoice',body:'Check the PDF renderer page size.',
+  question:'Is the text clipped only on mobile?',altBody:'Check the mobile CSS breakpoint.'},{issue:issues[2]}).proposals[0].id;
+ s.apply({type:'review',id,decision:'approve'},lead);
+ const v=s.state.cards.find(c=>c.id===id).versions[0],root=v.nodes[v.root];
+ assert.equal(root.text,'Is the text clipped only on mobile?');
+ assert.deepEqual(root.choices.map(c=>[c.label,v.nodes[c.next].text]),[['No','Check the PDF renderer page size.'],['Yes','Check the mobile CSS breakpoint.']]);
+});
+test('a yes/no check on a new playbook needs both the question and the Yes step',()=>{
+ const s=setup(),base={type:'newCard',title:'Clipped invoice',signals:'invoice',body:'Check the PDF renderer page size.'};
+ assert.throws(()=>s.apply({...base,question:'Is the text clipped only on mobile?'},{issue:issues[2]}),/altBody must be/);
+ assert.throws(()=>s.apply({...base,altBody:'Check the mobile CSS breakpoint.'},{issue:issues[2]}),/question/);
+});
