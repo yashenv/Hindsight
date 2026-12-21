@@ -12,26 +12,29 @@ const old=(c:Card)=>Date.now()-c.lastReviewed>90*86400000;
 async function request(issueId:string,role:Role,command?:Command):Promise<Model> {
  if(forge){
   const {invoke}=await import('@forge/bridge');
-  const result=await (command?invoke<Model>('apply',command):invoke<Model>('read'));
-  return 'issue' in result?result:result.body;
+  const raw=await (command?invoke<Model|{error:string}>('apply',command):invoke<Model|{error:string}>('read'));
+  const result:any=raw&&'body' in (raw as object)&&!('issue' in raw)?(raw as any).body:raw;
+  if(result&&typeof result.error==='string')throw new Error(result.error);
+  return result as Model;
  }
  const res=await fetch('./api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({issueId,role,command})});
  const payload=await res.json();
  if(!res.ok)throw new Error(payload.error||'Hindsight could not load.');
  return payload;
 }
-type Field=[string,string,string,number,boolean];
+// [name, label, placeholder, min length, max length, multi-line]; limits match the engine.
+type Field=[string,string,string,number,number,boolean];
 const first:Field[]=[
- ['title','Playbook name','Exports stall at 0%',110,false],
- ['signals','Matching words or phrases (two or more, comma-separated)','export, stuck',150,false],
- ['body','First safe step','Check whether jobs are being picked up…',540,true],
+ ['title','Playbook name','Exports stall at 0%',4,110,false],
+ ['signals','Matching words or phrases (two or more, comma-separated)','export, stuck',3,150,false],
+ ['body','First safe step','Check whether jobs are being picked up…',8,540,true],
 ];
 const correction:Field[]=[
- ['question','What should we check first?','Is the worker picking up jobs?',185,false],
- ['keepLabel','Keep the existing step when','No jobs are being picked up',68,false],
- ['altLabel','Try something else when','Jobs are being picked up',68,false],
- ['body','Alternative guidance','Inspect job errors before restarting…',540,true],
- ['reason','What did this ticket tell you?','The restart did not help because…',340,true],
+ ['question','What should we check first?','Is the worker picking up jobs?',5,185,false],
+ ['keepLabel','Keep the existing step when','No jobs are being picked up',1,68,false],
+ ['altLabel','Try something else when','Jobs are being picked up',1,68,false],
+ ['body','Alternative guidance','Inspect job errors before restarting…',8,540,true],
+ ['reason','What did this ticket tell you?','The restart did not help because…',8,340,true],
 ];
 function ProposalForm({run,onSave,onCancel,busy}:{run?:Run;onSave:(c:Command)=>void;onCancel:()=>void;busy:boolean}){
  function submit(e:FormEvent<HTMLFormElement>){
@@ -42,8 +45,8 @@ function ProposalForm({run,onSave,onCancel,busy}:{run?:Run;onSave:(c:Command)=>v
  return <form className="proposal" onSubmit={submit}>
   <h3>{run?'Propose a safer branch':'Propose a playbook'}</h3>
   <p className="muted">Write guidance that can be shared with this project. Don’t paste customer details, credentials, or restricted ticket content.</p>
-  {(run?correction:first).map(([key,name,placeholder,maxLength,long])=><label key={key}>{name}
-   {long?<textarea name={key} placeholder={placeholder} maxLength={maxLength} rows={3} required/>:<input name={key} placeholder={placeholder} maxLength={maxLength} required/>}
+  {(run?correction:first).map(([key,name,placeholder,minLength,maxLength,long])=><label key={key}>{name}
+   {long?<textarea name={key} placeholder={placeholder} minLength={minLength} maxLength={maxLength} rows={3} required/>:<input name={key} placeholder={placeholder} minLength={minLength} maxLength={maxLength} required/>}
   </label>)}
   <div className="actions"><button className="primary" type="submit" disabled={busy}>Send for review</button><button type="button" className="plain" onClick={onCancel}>Cancel</button></div>
  </form>;

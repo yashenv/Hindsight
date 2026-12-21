@@ -22,7 +22,10 @@ const assert=require('node:assert/strict');
   await button('Didn’t help').click();await button('Propose a correction').click();
   const edit={question:'Is the worker picking up jobs?',keepLabel:'No jobs are being picked up',altLabel:'Jobs are being picked up',
    body:'Inspect individual job errors before restarting a healthy worker.',reason:'Restarting did not help with a healthy worker.'};
-  for(const [k,v] of Object.entries(edit))await page.locator('[name="'+k+'"]').fill(v);
+  for(const [k,v] of Object.entries({...edit,question:'xyz'}))await page.locator('[name="'+k+'"]').fill(v);
+  // A too-short answer is stopped in the form, before it reaches the engine.
+  if(await page.locator('[name="question"]').evaluate(el=>el.checkValidity()))throw new Error('A 3-character question was accepted by the form.');
+  await page.locator('[name="question"]').fill(edit.question);
   await button('Send for review').click();await text('Correction waiting');
   await button('Review').click();
   assert.equal(await button('Approve and publish').count(),0);

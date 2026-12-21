@@ -6,17 +6,18 @@ const Resolver=ResolverModule.default??ResolverModule;
 import {kvs} from '@forge/kvs';
 import {randomUUID} from 'node:crypto';
 import rust from './engine.cjs';
-const {engine}=rust;
+import respond from './respond.cjs';
+const {engine}=rust,{safe,fail}=respond;
 
 const resolver=new Resolver();
 async function contextFor(context){
  const issueId=context.extension?.issue?.id;
- if(!issueId||!context.accountId) throw new Error('Open Hindsight from a Jira issue.');
+ if(!issueId||!context.accountId) throw fail('Open Hindsight from a Jira issue.');
  const res=await api.asUser().requestJira(route`/rest/api/3/issue/${issueId}?fields=project,summary,labels`);
- if(!res.ok) throw new Error('This issue is not available to your Jira account.');
+ if(!res.ok) throw fail('This issue is not available to your Jira account.');
  const issue=await res.json();
  const projectId=issue.fields?.project?.id;
- if(!projectId||!/^\d+$/.test(projectId)) throw new Error('The Jira project could not be verified.');
+ if(!projectId||!/^\d+$/.test(projectId)) throw fail('The Jira project could not be verified.');
  const auth=await api.asUser().requestJira(route`/rest/api/3/mypermissions?projectId=${projectId}&permissions=ADMINISTER_PROJECTS`);
  const permissions=auth.ok?await auth.json():{};
  return {key:'hs:'+projectId+':',actor:context.accountId,canReview:permissions.permissions?.ADMINISTER_PROJECTS?.havePermission===true,
@@ -44,21 +45,21 @@ async function present(s,c){
  return engine({op:'present',state:s,ctx:{...c,now:Date.now(),readableSourceKeys:[...readable]}});
 
 }
-resolver.define('read',async({context})=>{
+resolver.define('read',safe(async({context})=>{
  const c=await contextFor(context);return present((await latest(c.key)).state,c);
-});
-resolver.define('apply',async({context,payload})=>{
+}));
+resolver.define('apply',safe(async({context,payload})=>{
  const c=await contextFor(context);
  const prior=await latest(c.key);
  const updated=engine({op:'apply',state:prior.state,cmd:payload,ctx:{...c,now:Date.now(),id:randomUUID()}});
  if(Buffer.byteLength(JSON.stringify(updated))>200000||prior.number>=300)
-  throw new Error('This prototype reached its project history limit. Export or migrate before adding more records.');
+  throw fail('This prototype reached its project history limit. Export or migrate before adding more records.');
  try{await kvs.set(c.key+(prior.number+1),updated,{keyPolicy:'FAIL_IF_EXISTS'})}
  catch(err){
   const conflict=await kvs.get(c.key+(prior.number+1));
-  if(conflict) throw new Error('Another responder just saved a change. Refresh and try again.');
+  if(conflict) throw fail('Another responder just saved a change. Refresh and try again.');
   throw err;
  }
  return present(updated,c);
-});
+}));
 export const handler=resolver.getDefinitions();
