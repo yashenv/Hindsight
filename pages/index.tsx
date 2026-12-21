@@ -28,7 +28,7 @@ async function request(issueId:string,role:Role,command?:Command):Promise<Model>
 type Field=[string,string,string,number,number,boolean];
 const first:Field[]=[
  ['title','Playbook name','Exports stall at 0%',4,110,false],
- ['signals','Matching words or phrases (two or more, comma-separated)','export, stuck',3,150,false],
+ ['signals','Matching words (comma-separated; any one of them suggests this playbook)','export, stuck',3,150,false],
  ['body','First safe step','Check whether jobs are being picked up…',8,540,true],
 ];
 function ProposalForm({run,current,improve,onSave,onCancel,busy}:{run?:Run;current?:string;improve?:boolean;onSave:(c:Command)=>void;onCancel:()=>void;busy:boolean}){
@@ -104,7 +104,7 @@ export default function Hindsight(){
   const v=newest(c);
   return <article className="guide" key={c.id}>
    <header className="row"><h3>{c.title}</h3><span className="badge">{old(c)?'Review overdue':'Version '+v.number}</span></header>
-   <p className="caption">{match?'Matched: ':'Signals: '}{(match??c.signals).join(' · ')}</p>
+   <p className="caption">{match?'Matched '+match.length+' of '+c.signals.length+' words: ':'Matching words: '}{(match??c.signals).join(' · ')}</p>
    <p className="lead">{v.nodes[v.root].text}</p>
    <div className="actions"><button className="primary" onClick={()=>open(c)}>{match?'Open guidance':'Open playbook'}</button></div>
   </article>;

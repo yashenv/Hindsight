@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
   const text=x=>page.locator('.section,.announcements').getByText(x,{exact:false}).filter({visible:true}).first().waitFor();
   await page.goto(url);
   await text('Photo export jobs stuck at 0%');
-  await button('Open guidance').click();await button('Start live guidance').click();
+  await button('Open guidance').first().click();await button('Start live guidance').click();
   await button('Didn’t help').click();await button('Propose a correction').click();
   // The correction form asks three things; the yes/no answer labels have defaults.
   const edit={question:'Is the worker picking up jobs?',keepLabel:'No',altLabel:'Yes',
@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
   await button('Approve and publish').click();await text('Published a new version');
   await page.getByLabel('Demo role').selectOption('responder');
   await page.getByLabel('Demo ticket').selectOption('demo-32');
-  await text('after a deploy');await button('Open guidance').click();await text(edit.question);
+  await text('after a deploy');await button('Open guidance').first().click();await text(edit.question);
   await button('Start live guidance').click();await button(edit.keepLabel).click();
   // A wrong answer can be taken back before an outcome is recorded.
   await button('Change answer').click();await text(edit.question);
@@ -46,7 +46,7 @@ const assert=require('node:assert/strict');
   await button('Helped mitigate').click();await text('You recorded “Helped mitigate” for OPS-32 on version 2');
   assert.equal(await button('Suggest an improvement').count(),1);
   // Reopening the ticket says a result already exists instead of silently showing it.
-  await button('Back to suggestions').click();await button('Open guidance').click();
+  await button('Back to suggestions').click();await button('Open guidance').first().click();
   assert.equal(await button('View your result').count(),1);
   await button('Playbooks').click();await button('Open playbook').first().click();
   // The playbook shows its branches and its history.

@@ -39,7 +39,8 @@ fn hits(c:&V,issue:&V,now:i64)->Option<Vec<String>>{
  let labels=a(issue,"labels").iter().filter_map(V::as_str).collect::<Vec<_>>().join(" ");
  let hay=format!(" {} ",phrase(&format!("{} {}",t(issue,"summary"),labels)));
  let keys=a(c,"signals");let hits=keys.iter().filter_map(V::as_str).filter(|s|hay.contains(&format!(" {} ",phrase(s)))).map(str::to_owned).collect::<Vec<_>>();
- (hits.len()==keys.len()&&!keys.is_empty()).then_some(hits)
+ // Any one matching word suggests the playbook; present() ranks by how many matched.
+ (!hits.is_empty()).then_some(hits)
 }
 pub fn stats(state:&V)->V{
  let mut rows=vec![];
@@ -90,7 +91,7 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  if kind=="newCard"{
   let title=trim(cmd,"title",4,110)?;
   let sig=trim(cmd,"signals",3,150)?.split(',').map(phrase).filter(|s|!s.is_empty()).collect::<BTreeSet<_>>();
-  require((2..=5).contains(&sig.len()),"Provide two to five distinct signals.")?;
+  require((1..=5).contains(&sig.len()),"Provide one to five matching words.")?;
   let body=trim(cmd,"body",8,540)?;
   am(&mut s,"proposals").push(json!({"id":id,"kind":"new","title":title,"signals":sig,"body":body,
     "author":actor,"source":source,"at":now,"status":"pending"}));

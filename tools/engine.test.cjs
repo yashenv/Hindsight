@@ -58,8 +58,11 @@ test('an empty workspace is not in demo mode',()=>{
  const view=engine({op:'present',state:engine({op:'empty'}),ctx:{now,actor:'dev',canReview:true,issue:issues[0],readableSourceKeys:[]}});
  assert.equal(view.demoMode,false);
 });
-test('exact signals required and stale playbooks abstain',()=>{
+test('one matching word is enough; tickets with no matching word and stale playbooks abstain',()=>{
  const s=setup();
+ const oneWord={id:'x-1',key:'OPS-40',summary:'Export queue is slow',labels:[]};
+ assert.deepEqual(s.present({issue:oneWord}).matches.map(m=>m.hits),[['export'],['export']]);
+ s.apply({type:'start',mode:'live',cardId:'storage'},{issue:oneWord});
  assert.equal(s.present({issue:issues[2]}).matches.length,0);
  assert.equal(s.present({now:now+100*86400000}).matches.length,0);
  assert.throws(()=>s.apply({type:'start',mode:'live',cardId:c},{issue:issues[2]}),/does not match/);
@@ -130,4 +133,15 @@ test('a correction can be suggested after a run that helped, but not after not a
  const na=s.apply({type:'start',mode:'live',cardId:c},{issue}).runs.at(-1).id;
  s.apply({type:'finish',cardId:c,runId:na,outcome:'not-applicable'},{issue});
  assert.throws(()=>s.apply({...edit,runId:na},{issue}),/did not fit/);
+});
+test('playbooks matching more words are listed first, with how many words matched',()=>{
+ const s=setup();
+ const view=s.present();
+ assert.deepEqual(view.matches.map(m=>[m.id,m.hits.length]),[['export-worker',2],['storage',1]]);
+});
+test('a new playbook can be matched on a single word',()=>{
+ const s=setup();
+ const id=s.apply({type:'newCard',title:'Clipped invoice',signals:'invoice',body:'Check the browser preview zoom.'},{issue:issues[2]}).proposals[0].id;
+ s.apply({type:'review',id,decision:'approve'},lead);
+ assert.equal(s.present({issue:issues[2]}).matches[0].id,id);
 });
