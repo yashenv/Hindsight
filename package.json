@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "",
   "scripts": {
-    "test": "cargo test --manifest-path engine/Cargo.toml && node --test tools/engine.test.cjs tools/respond.test.cjs",
+    "test": "cargo test --manifest-path engine/Cargo.toml && node --test tools/engine.test.cjs tools/respond.test.cjs tools/tools.test.cjs && node --experimental-test-module-mocks --test tools/handlers.test.mjs",
     "build": "node tools/embed-engine.cjs && next build --webpack && node tools/forge-assets.cjs",
     "start": "node tools/serve.cjs",
     "typecheck": "tsc --noEmit",

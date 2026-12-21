@@ -3,8 +3,8 @@
 const GENERIC='Hindsight could not save that. Try again.';
 function fail(message){const e=new Error(message);e.userFacing=true;return e}
 function safe(handler,log=console){
- return async request=>{
-  try{return await handler(request)}
+ return async(...args)=>{
+  try{return await handler(...args)}
   catch(e){log.error(e);return {error:e&&e.userFacing?e.message:GENERIC}}
  };
 }

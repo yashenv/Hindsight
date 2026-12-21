@@ -6,15 +6,197 @@ modules:
       icon: resource:main;icon.svg
       resolver:
         function: resolver
+  rovo:agent:
+    - key: hindsight-agent
+      name: Hindsight
+      description: Finds reviewed incident playbooks for a Jira ticket and drafts new playbooks and corrections for review.
+      icon: resource:main;icon.svg
+      prompt: resource:agent;prompt.md
+      conversationStarters:
+        - What does Hindsight say about this ticket?
+        - Draft a playbook from this ticket
+        - The playbook didn't help here. Draft a correction
+      actions:
+        - hindsight-find-playbooks
+        - hindsight-get-playbook
+        - hindsight-read-ticket
+        - hindsight-similar-playbooks
+        - hindsight-draft-playbook
+        - hindsight-draft-correction
+  rovo:mcp:
+    - key: hindsight-mcp
+      name: Hindsight
+      tools:
+        - hindsight-find-playbooks
+        - hindsight-get-playbook
+        - hindsight-read-ticket
+        - hindsight-similar-playbooks
+        - hindsight-draft-playbook
+        - hindsight-draft-correction
+  action:
+    - key: hindsight-find-playbooks
+      name: Find Hindsight playbooks
+      function: find-playbooks
+      actionVerb: GET
+      description: |
+        Find the approved Hindsight playbooks that match a Jira ticket, best match first, with their steps and how often they helped.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+    - key: hindsight-get-playbook
+      name: Get a Hindsight playbook
+      function: get-playbook
+      actionVerb: GET
+      description: |
+        Get one Hindsight playbook in full: its yes/no checks and steps, version history with the ticket and reason behind each change, and outcomes.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+        playbook:
+          title: Playbook
+          type: string
+          required: true
+          description: "The playbook title or id, for example Invoice preview text clipped."
+    - key: hindsight-read-ticket
+      name: Read a ticket for Hindsight
+      function: read-ticket
+      actionVerb: GET
+      description: |
+        Read a Jira ticket's summary, description, labels, status and recent comments, plus your Hindsight runs and outcomes on it. Use this before drafting.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+    - key: hindsight-similar-playbooks
+      name: Find similar Hindsight playbooks
+      function: similar-playbooks
+      actionVerb: GET
+      description: |
+        List existing Hindsight playbooks that might cover the same problem as a planned new playbook, with shared matching words, so you can judge by meaning before drafting.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+        title:
+          title: Planned title
+          type: string
+          required: true
+          description: "The title of the planned playbook."
+        matchingWords:
+          title: Planned matching words
+          type: string
+          required: true
+          description: "Comma-separated matching words of the planned playbook."
+    - key: hindsight-draft-playbook
+      name: Draft a Hindsight playbook
+      function: draft-playbook
+      actionVerb: CREATE
+      description: |
+        Send a new Hindsight playbook drafted from a resolved ticket to the Review queue. Nothing is published until a reviewer approves it. Confirm the draft with the user first.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+        title:
+          title: Title
+          type: string
+          required: true
+          description: "A short name for the problem, 4 to 110 characters."
+        matchingWords:
+          title: Matching words
+          type: string
+          required: true
+          description: "1 to 5 comma-separated words or short phrases that appear in similar ticket summaries or labels."
+        step:
+          title: Step
+          type: string
+          required: true
+          description: "The main safe step that fixed or contained the issue, 8 to 540 characters."
+        question:
+          title: Optional yes/no question
+          type: string
+          required: false
+          description: "Only if the ticket shows both cases: a yes/no question asked before the step. Needs the Yes step too."
+        yesStep:
+          title: Optional step for Yes
+          type: string
+          required: false
+          description: "The step to take when the answer is Yes. The main step is used for No."
+    - key: hindsight-draft-correction
+      name: Draft a Hindsight correction
+      function: draft-correction
+      actionVerb: CREATE
+      description: |
+        Send a playbook correction to the Review queue: a yes/no question before the step the user ended on. Yes leads to the new step; No keeps the current one. Needs a recorded outcome on the ticket. Confirm with the user first.
+      inputs:
+        issueKey:
+          title: Ticket key
+          type: string
+          required: false
+          description: "The Jira issue key, for example MOBL-67. Leave empty to use the ticket open in Jira. Required when called from outside Jira."
+        playbook:
+          title: Playbook
+          type: string
+          required: true
+          description: "The playbook title or id."
+        question:
+          title: Yes/no question
+          type: string
+          required: true
+          description: "What was different about this ticket, asked as yes/no, where Yes describes this ticket. 5 to 185 characters."
+        yesStep:
+          title: Step for Yes
+          type: string
+          required: true
+          description: "The step that worked on this ticket, 8 to 540 characters."
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: "What this ticket showed, 8 to 340 characters."
   function:
     - key: resolver
       handler: index.handler
+    - key: find-playbooks
+      handler: index.findPlaybooks
+    - key: get-playbook
+      handler: index.getPlaybook
+    - key: read-ticket
+      handler: index.readTicket
+    - key: similar-playbooks
+      handler: index.similarPlaybooks
+    - key: draft-playbook
+      handler: index.draftPlaybook
+    - key: draft-correction
+      handler: index.draftCorrection
 resources:
   - key: main
     path: out
+  - key: agent
+    path: rovo
 app:
   runtime:
     name: nodejs22.x
+  rovo:
+    tag: playbook
+    description: Reviewed incident playbooks for Jira tickets, drafted from real fixes.
+    keywords:
+      - incident
+      - playbook
+      - runbook
+      - triage
   id: ari:cloud:ecosystem::app/a9a9a507-3d4f-42ae-a002-3675e05a310a
 permissions:
   scopes:
