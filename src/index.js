@@ -1,5 +1,8 @@
-import Resolver from '@forge/resolver';
+import ResolverModule from '@forge/resolver';
 import api,{route} from '@forge/api';
+// package.json is "type": "module", so the bundler applies strict ESM interop and the
+// default import is the CommonJS module object rather than its `default` class.
+const Resolver=ResolverModule.default??ResolverModule;
 import {kvs} from '@forge/kvs';
 import {randomUUID} from 'node:crypto';
 import rust from './engine.cjs';
