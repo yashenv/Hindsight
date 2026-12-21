@@ -20,13 +20,15 @@ const assert=require('node:assert/strict');
   await text('Photo export jobs stuck at 0%');
   await button('Open guidance').click();await button('Start live guidance').click();
   await button('Didn’t help').click();await button('Propose a correction').click();
-  const edit={question:'Is the worker picking up jobs?',keepLabel:'No jobs are being picked up',altLabel:'Jobs are being picked up',
+  // The correction form asks three things; the yes/no answer labels have defaults.
+  const edit={question:'Is the worker picking up jobs?',keepLabel:'No',altLabel:'Yes',
    body:'Inspect individual job errors before restarting a healthy worker.',reason:'Restarting did not help with a healthy worker.'};
-  for(const [k,v] of Object.entries({...edit,question:'xyz'}))await page.locator('[name="'+k+'"]').fill(v);
+  assert.equal(await page.locator('form.proposal [name]:visible').count(),3);
+  for(const [k,v] of Object.entries({question:'xyz',body:edit.body,reason:edit.reason}))await page.locator('[name="'+k+'"]').fill(v);
   // A too-short answer is stopped in the form, before it reaches the engine.
   if(await page.locator('[name="question"]').evaluate(el=>el.checkValidity()))throw new Error('A 3-character question was accepted by the form.');
   await page.locator('[name="question"]').fill(edit.question);
-  await button('Send for review').click();await text('Correction waiting');
+  await button('Send for review').click();await text('Waiting for a second person to review');
   await button('Review').click();
   assert.equal(await button('Approve and publish').count(),0);
   await page.getByLabel('Demo role').selectOption('reviewer');
@@ -35,9 +37,21 @@ const assert=require('node:assert/strict');
   await page.getByLabel('Demo role').selectOption('responder');
   await page.getByLabel('Demo ticket').selectOption('demo-32');
   await text('after a deploy');await button('Open guidance').click();await text(edit.question);
-  await button('Start live guidance').click();await button(edit.altLabel).click();await text(edit.body);
-  await button('Helped mitigate').click();await text('Saved against this playbook version.');
+  await button('Start live guidance').click();await button(edit.keepLabel).click();
+  // A wrong answer can be taken back before an outcome is recorded.
+  await button('Change answer').click();await text(edit.question);
+  await button(edit.altLabel).click();await text(edit.body);
+  // Outcome choices explain themselves.
+  await text('Right kind of issue, but this step didn’t fix it');
+  await button('Helped mitigate').click();await text('You recorded “Helped mitigate” for OPS-32 on version 2');
+  assert.equal(await button('Suggest an improvement').count(),1);
+  // Reopening the ticket says a result already exists instead of silently showing it.
+  await button('Back to suggestions').click();await button('Open guidance').click();
+  assert.equal(await button('View your result').count(),1);
   await button('Playbooks').click();await button('Open playbook').first().click();
+  // The playbook shows its branches and its history.
+  assert.equal(await page.locator('.flow .answer').count(),2);
+  await text('Version history');await text('Added check: '+edit.question);
   await button('Practise this playbook').click();await button(edit.keepLabel).click();
   await text('That finding isn’t supported');
   await button(edit.altLabel).click();await button('Finish practice').click();await text('Practice is counted separately');

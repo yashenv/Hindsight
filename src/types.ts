@@ -1,10 +1,10 @@
 export type Issue={id:string;key:string;summary:string;labels:string[]};
 export type Choice={label:string;next:string};
 export type Step={id:string;kind:'check'|'action';text:string;choices?:Choice[]};
-export type Version={number:number;source?:string;root:string;nodes:Record<string,Step>;note?:string};
+export type Version={number:number;at?:number;source?:string;root:string;nodes:Record<string,Step>;note?:string};
 export type Card={id:string;title:string;signals:string[];lastReviewed:number;versions:Version[]};
 export type Run={id:string;cardId:string;version:number;mode:'live'|'practice';node:string;path:{node:string;label:string}[];final?:string};
-export type Proposal={id:string;kind:'new'|'branch';title?:string;cardId?:string;source?:string;status:'pending'|'approved'|'rejected';body:string;question?:string;keepLabel?:string;altLabel?:string;reason?:string;mine:boolean;runId?:string;selfApproved?:boolean};
+export type Proposal={id:string;kind:'new'|'branch';title?:string;cardId?:string;source?:string;status:'pending'|'approved'|'rejected';body:string;question?:string;keepLabel?:string;altLabel?:string;reason?:string;mine:boolean;runId?:string;node?:string;baseVersion?:number;signals?:string[];selfApproved?:boolean};
 export type Metric={cardId:string;title:string;version:number;started:number;reported:number;applicable:number;helped:number;notApplicable:number;medianMs:number|null;practiceCompleted:number;practiceStarted:number};
 export type Model={issue:Issue;canReview:boolean;demo:boolean;cards:Card[];proposals:Proposal[];runs:Run[];matches:{id:string;hits:string[]}[];metrics:Metric[];demoMode:boolean;demoIssues?:Issue[]};
 export type Command={type:string;[key:string]:string|number};

@@ -98,3 +98,36 @@ test('draft new playbook becomes available only after review',()=>{
  s.apply({type:'review',id,decision:'approve'},lead);
  assert.equal(s.present({issue:issues[2]}).matches[0].id,id);
 });
+test('a responder can step back to change an answer before recording an outcome',()=>{
+ const s=setup(),id=failAndPropose(s,lead);
+ s.apply({type:'review',id,decision:'approve'},lead);
+ const issue=issues[1];
+ const runId=s.apply({type:'start',mode:'live',cardId:c},{issue}).runs.at(-1).id;
+ const run=()=>s.state.runs.find(r=>r.id===runId);
+ const root=run().node;
+ s.apply({type:'choose',cardId:c,runId,index:0},{issue});
+ assert.equal(run().path.length,1);
+ s.apply({type:'back',cardId:c,runId},{issue});
+ assert.deepEqual([run().node,run().path.length],[root,0]);
+ s.apply({type:'choose',cardId:c,runId,index:1},{issue});
+ assert.equal(run().path[0].label,edit.altLabel);
+});
+test('back is refused at the first question and once an outcome is recorded',()=>{
+ const s=setup();
+ const runId=s.apply({type:'start',mode:'practice',cardId:'storage'}).runs.at(-1).id;
+ assert.throws(()=>s.apply({type:'back',cardId:'storage',runId}),/first question/);
+ s.apply({type:'choose',cardId:'storage',runId,index:1});
+ s.apply({type:'finish',cardId:'storage',runId});
+ assert.throws(()=>s.apply({type:'back',cardId:'storage',runId}),/already recorded/);
+});
+test('a correction can be suggested after a run that helped, but not after not applicable',()=>{
+ const s=setup();
+ const helped=s.apply({type:'start',mode:'live',cardId:c}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId:helped,outcome:'helped'});
+ s.apply({...edit,runId:helped});
+ assert.equal(s.state.proposals.at(-1).status,'pending');
+ const issue=issues[1];
+ const na=s.apply({type:'start',mode:'live',cardId:c},{issue}).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId:na,outcome:'not-applicable'},{issue});
+ assert.throws(()=>s.apply({...edit,runId:na},{issue}),/did not fit/);
+});

@@ -149,7 +149,10 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  let run=&s["runs"][ri];require(t(run,"actor")==actor,"Only the original responder can update this run.")?;
  let v=version(card,n(run,"version"));let node=&v["nodes"][t(run,"node")];let mode=t(run,"mode");let is_check=t(node,"kind")=="check";
  if kind=="propose"{
-  require(mode=="live"&&t(run,"final")=="did-not-help","First report that the live branch did not help.")?;
+  // A correction can follow a step that failed or one that worked but could be safer;
+  // "not applicable" means the playbook did not fit, so there is nothing to correct.
+  require(mode=="live"&&!t(run,"final").is_empty(),"Record how the live guidance went first.")?;
+  require(t(run,"final")!="not-applicable","This playbook did not fit the ticket, so there is nothing to correct.")?;
   require(n(run,"version")==current_num,"This playbook has already changed.")?;
   require(!a(&s,"proposals").iter().any(|p|p["runId"]==cmd["runId"]&&t(p,"status")=="pending"),"A correction is already pending for this run.")?;
   let question=trim(cmd,"question",5,185)?;let keep=trim(cmd,"keepLabel",1,68)?;let alt=trim(cmd,"altLabel",1,68)?;
@@ -162,6 +165,10 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  }
  require(t(run,"final").is_empty(),"This outcome is already recorded.")?;
  match kind{
+  "back"=>{
+   let last=am(&mut s["runs"][ri],"path").pop().ok_or("You are already at the first question.")?;
+   s["runs"][ri]["node"]=last["node"].clone();
+  }
   "choose"=>{
    require(is_check,"This step has no choice.")?;
    let choices=a(node,"choices");let ix=cmd["index"].as_u64().and_then(|i|usize::try_from(i).ok()).filter(|i|*i<choices.len()).ok_or("Select a valid finding.")?;

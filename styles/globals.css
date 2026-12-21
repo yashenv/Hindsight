@@ -23,3 +23,16 @@ dl,dd{margin:0}dt{font-weight:700}dd{color:var(--muted)}dl:not(.metric-list) dd{
 @media(max-width:420px){.brand{margin-bottom:13px}nav button{padding-inline:7px}.demo-bar select{font-size:.79rem}.metric-list>div{font-size:.86rem}}
 @media(max-width:420px){.demo-bar label:first-child{flex-basis:100%;min-width:0}.demo-bar label{min-width:120px}}
 .demo-note{border:1px solid var(--rule);border-radius:13px;padding:12px 14px;display:grid;gap:6px;justify-items:start;background:var(--tint);margin-bottom:6px}
+h4{margin:6px 0 0;font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tag{display:inline-block;font-size:.7rem;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--tint);border-radius:5px;padding:1px 6px;margin-right:8px;vertical-align:.12em}
+.flow{display:grid;gap:8px}.flow-q{font-weight:650}.flow-step{padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.branches{list-style:none;margin:8px 0 0;padding:0 0 0 14px;border-left:2px solid var(--rule);display:grid;gap:10px}
+.branches>li{display:grid;gap:6px;padding-left:12px;position:relative}.branches>li::before{content:"";position:absolute;left:-14px;top:.8em;width:20px;border-top:2px solid var(--rule)}
+.answer{justify-self:start;font-size:.84rem;font-weight:700;padding:2px 9px;border-radius:20px;border:1px solid var(--rule);background:#fff}
+.branches>li.taken>.answer{background:var(--accent);border-color:var(--accent);color:#fff}.branches>li.taken::before{border-color:var(--accent)}
+.here>.flow-q,.flow-step.here{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.step-kind{font-size:.72rem;font-weight:750;text-transform:uppercase;letter-spacing:.07em;color:var(--accent)}
+.outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.outcome{display:grid;gap:4px;align-content:start}.outcome button{width:100%}
+.plain.inline{min-height:0;padding:0}.path li{margin-bottom:4px}
+details.whole,details.rename{border-top:1px solid var(--rule);padding-top:10px}details summary{cursor:pointer;color:var(--accent);font-weight:650}details[open]>summary{margin-bottom:10px}details.rename{display:grid;gap:10px}
+.history{list-style:none;margin:0;padding:0;display:grid;gap:0}.history>li{display:grid;gap:3px;padding:10px 0 10px 16px;border-left:2px solid var(--rule)}.history>li:first-child{border-left-color:var(--accent)}
