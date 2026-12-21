@@ -93,7 +93,7 @@ export default function Hindsight(){
    {r.path.length>0&&<ol className="path" aria-label="Checks completed">{r.path.map((x,i)=><li key={i}>{x.label}</li>)}</ol>}
    {r.final?<><h3>{labels[r.final]}</h3><p className="muted">{practice?'Practice is counted separately from live outcomes.':'Saved against this playbook version.'}</p>
    {r.final==='did-not-help'&&v.number===newest(c).number&&(
-    pending?<p className="quiet">Correction waiting for a second person to review.</p>:
+    pending?<p className="quiet">{model?.demoMode&&model.canReview?'Correction waiting for review. Demo mode is on, so you can approve it yourself in Review.':'Correction waiting for a second person to review.'}</p>:
     draft?<ProposalForm run={r} onSave={x=>void perform(x,'Sent for review; published guidance is unchanged.',()=>setDraft(false))} onCancel={()=>setDraft(false)} busy={busy}/>:
     <div><button className="primary" onClick={()=>setDraft(true)}>Propose a correction</button></div>)}</>:
    <><h3>{step.text}</h3>
@@ -151,13 +151,15 @@ export default function Hindsight(){
     <><p className="quiet">No playbooks yet. Propose one from a ticket.</p>{model.canReview&&<button className="secondary" disabled={busy} onClick={()=>void perform({type:'seed'},'Fictional fixtures added.')}>Load fictional demo playbooks</button>}</>}
    </section>}
    {model&&tab==='review'&&<section className="section"><h2>Review queue</h2><p className="muted">A second person with review access must approve a change before it goes live.</p>
+    {model.demoMode&&<div className="demo-note" role="note"><p><strong>Demo mode is on.</strong> You can approve your own corrections, so one person can try the whole loop. Real projects need a second reviewer.</p>
+     {model.canReview&&<button className="plain" disabled={busy} onClick={()=>void perform({type:'endDemo'},'Demo mode is off. Changes now need a second reviewer.')}>Turn off demo mode</button>}</div>}
     <button className="plain" onClick={()=>setHistory(!history)}>{history?'Show pending only':'Show review history'}</button>
     {!model.proposals.some(q=>history||q.status==='pending')&&<p className="quiet">Nothing pending.</p>}
     {model.proposals.filter(q=>history||q.status==='pending').map(q=><article className="guide" key={q.id}>
-     <header className="row"><h3>{q.title??model.cards.find(c=>c.id===q.cardId)?.title??'Correction'}</h3><span className="badge">{q.status}</span></header>
+     <header className="row"><h3>{q.title??model.cards.find(c=>c.id===q.cardId)?.title??'Correction'}</h3><span className="badge">{q.selfApproved?'approved · demo self-review':q.status}</span></header>
      {q.source&&<p className="caption">Source: {q.source}</p>}
      {q.kind==='branch'?<><p className="lead">{q.question}</p><dl><dt>{q.keepLabel}</dt><dd>Keep the current guidance.</dd><dt>{q.altLabel}</dt><dd>{q.body}</dd></dl><p className="quiet">Evidence: {q.reason}</p></>:<p>{q.body}</p>}
-     {q.status==='pending'&&model.canReview&&!q.mine&&<div className="actions"><button className="primary" disabled={busy} onClick={()=>void perform({type:'review',decision:'approve',id:q.id},'Published a new version. Subsequent runs will use it.')}>Approve and publish</button><button className="secondary" disabled={busy} onClick={()=>void perform({type:'review',decision:'reject',id:q.id},'Proposal rejected.')}>Reject</button></div>}
+     {q.status==='pending'&&model.canReview&&(!q.mine||model.demoMode)&&<div className="actions"><button className="primary" disabled={busy} onClick={()=>void perform({type:'review',decision:'approve',id:q.id},'Published a new version. Subsequent runs will use it.')}>Approve and publish</button><button className="secondary" disabled={busy} onClick={()=>void perform({type:'review',decision:'reject',id:q.id},'Proposal rejected.')}>Reject</button></div>}
     </article>)}
    </section>}
    {model&&tab==='outcomes'&&<section className="section"><h2>Outcome evidence</h2><p className="muted">Compare versions, not people. All live outcomes are self-reported; practice stays separate.</p>

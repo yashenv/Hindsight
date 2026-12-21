@@ -15,13 +15,13 @@ function setup(){
 const c='export-worker';
 const lead={actor:'lead',canReview:true};
 const edit={type:'propose',cardId:c,question:'Is the worker picking up jobs?',keepLabel:'No jobs',altLabel:'Jobs are being picked up',body:'Inspect job errors before restarting a healthy worker.',reason:'Restarting did not help while the worker was already healthy.'};
-function failAndPropose(s){
- const runId=s.apply({type:'start',mode:'live',cardId:c}).runs.at(-1).id;
- s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'});
- return s.apply({...edit,runId}).proposals.at(-1).id;
+function failAndPropose(s,options={}){
+ const runId=s.apply({type:'start',mode:'live',cardId:c},options).runs.at(-1).id;
+ s.apply({type:'finish',cardId:c,runId,outcome:'did-not-help'},options);
+ return s.apply({...edit,runId},options).proposals.at(-1).id;
 }
 test('live correction requires a second reviewer; old versions stay pinned; later tickets use the revision',()=>{
- const s=setup(),id=failAndPropose(s);
+ const s=setup();s.apply({type:'endDemo'},lead);const id=failAndPropose(s);
  assert.equal(s.state.cards[0].versions.length,1);
  assert.throws(()=>s.apply({type:'review',id,decision:'approve'},{canReview:true}),/different reviewer/);
  assert.throws(()=>s.apply({type:'review',id,decision:'approve'},{actor:'lead'}),/Only a project reviewer/);
@@ -30,6 +30,33 @@ test('live correction requires a second reviewer; old versions stay pinned; late
  assert.equal(s.state.cards[0].versions[1].nodes[s.state.cards[0].versions[1].root].text,edit.question);
  assert.equal(s.state.runs[0].version,1);
  assert.equal(s.apply({type:'start',mode:'live',cardId:c},{issue:issues[1]}).runs.at(-1).version,2);
+});
+test('demo data starts in demo mode, where a reviewer can approve their own correction and it is marked self-approved',()=>{
+ const s=setup();
+ assert.equal(s.present().demoMode,true);
+ const id=failAndPropose(s,lead);
+ s.apply({type:'review',id,decision:'approve'},lead);
+ const p=s.state.proposals.find(x=>x.id===id);
+ assert.equal(p.status,'approved');
+ assert.equal(p.selfApproved,true);
+ assert.equal(s.state.cards[0].versions.length,2);
+ assert.equal(s.present(lead).proposals.find(x=>x.id===id).selfApproved,true);
+});
+test('demo mode still requires review permission',()=>{
+ const s=setup(),id=failAndPropose(s);
+ assert.throws(()=>s.apply({type:'review',id,decision:'approve'}),/Only a project reviewer/);
+});
+test('ending demo mode restores the second-reviewer rule and needs review permission',()=>{
+ const s=setup();
+ assert.throws(()=>s.apply({type:'endDemo'}),/Only a project reviewer/);
+ s.apply({type:'endDemo'},lead);
+ assert.equal(s.present().demoMode,false);
+ const id=failAndPropose(s,lead);
+ assert.throws(()=>s.apply({type:'review',id,decision:'approve'},lead),/different reviewer/);
+});
+test('an empty workspace is not in demo mode',()=>{
+ const view=engine({op:'present',state:engine({op:'empty'}),ctx:{now,actor:'dev',canReview:true,issue:issues[0],readableSourceKeys:[]}});
+ assert.equal(view.demoMode,false);
 });
 test('exact signals required and stale playbooks abstain',()=>{
  const s=setup();

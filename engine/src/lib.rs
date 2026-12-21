@@ -28,7 +28,7 @@ pub fn seed(now:i64)->V{
   {"number":1,"at":ago,"source":"Demo fixture","root":"disk","nodes":{"disk":{"id":"disk","kind":"check","text":"Does the dashboard report a full export volume?","choices":[{"label":"Yes, full","next":"release"},{"label":"No or unknown","next":"escalate"}]},
     "release":tip("release","Ask the storage owner to inspect the export volume. Confirm free space before retrying."),
     "escalate":tip("escalate","Check the latest export error with the service owner.")}}]}
- ],"proposals":[],"runs":[]})
+ ],"proposals":[],"runs":[],"demoMode":true})
 }
 fn version(c:&V,number:i64)->&V {
  let versions=a(c,VERSION);
@@ -71,7 +71,7 @@ pub fn present(s:&V, ctx:&V)->V{
   if !permitted.contains(&z["source"]){z["source"]=V::Null;} z
  }).collect::<Vec<_>>();
  let runs=a(s,"runs").iter().filter(|r|r["issueId"]==issue["id"]&&t(r,"actor")==actor).map(|r|{let mut r=r.clone();r.as_object_mut().unwrap().remove("actor");r}).collect::<Vec<_>>();
- json!({"issue":issue,"canReview":admin,"demo":ctx["demo"],"cards":cards,"matches":matches,"proposals":proposals,"runs":runs,"metrics":stats(s)})
+ json!({"issue":issue,"canReview":admin,"demo":ctx["demo"],"cards":cards,"matches":matches,"proposals":proposals,"runs":runs,"metrics":stats(s),"demoMode":s["demoMode"]==true})
 }
 pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  let actor=t(ctx,"actor");let now=n(ctx,"now");let id=t(ctx,"id");let issue=&ctx["issue"];let source=t(issue,"key");let kind=t(cmd,"type");
@@ -79,6 +79,13 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
  if kind=="seed"{
   require(ctx["canReview"]==true&&a(&s,"cards").is_empty()&&a(&s,"proposals").is_empty(),"Only a reviewer can seed an empty workspace.")?;
   return Ok(seed(now));
+ }
+ // Demo data lets one person walk the whole loop; ending demo mode restores the
+ // second-reviewer rule for real guidance.
+ if kind=="endDemo"{
+  require(ctx["canReview"]==true,"Only a project reviewer can end demo mode.")?;
+  s["demoMode"]=json!(false);
+  return Ok(s);
  }
  if kind=="newCard"{
   let title=trim(cmd,"title",4,110)?;
@@ -93,7 +100,8 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
   require(ctx["canReview"]==true,"Only a project reviewer can publish or reject.")?;
   let pi=a(&s,"proposals").iter().position(|p|p["id"]==cmd["id"]&&t(p,"status")=="pending").ok_or("This proposal is no longer pending.")?;
   let p=s["proposals"][pi].clone();
-  require(t(&p,"author")!=actor,"A different reviewer must review this proposal.")?;
+  let self_review=t(&p,"author")==actor;
+  require(!self_review||s["demoMode"]==true,"A different reviewer must review this proposal.")?;
   let decision=t(cmd,"decision");
   require(matches!(decision,"approve"|"reject"),"Choose approve or reject.")?;
   if decision=="approve"{
@@ -119,6 +127,7 @@ pub fn apply(mut s:V,cmd:&V,ctx:&V)->Result<V>{
   }
   s["proposals"][pi]["status"]=json!(if decision=="approve"{"approved"}else{"rejected"});
   s["proposals"][pi]["reviewedAt"]=json!(now);
+  if self_review&&decision=="approve"{s["proposals"][pi]["selfApproved"]=json!(true);}
   return Ok(s);
  }
  let card=a(&s,"cards").iter().find(|c|c["id"]==cmd["cardId"]).ok_or("Playbook is unavailable.")?;

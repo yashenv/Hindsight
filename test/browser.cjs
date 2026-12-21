@@ -27,6 +27,7 @@ const assert=require('node:assert/strict');
   await button('Review').click();
   assert.equal(await button('Approve and publish').count(),0);
   await page.getByLabel('Demo role').selectOption('reviewer');
+  await text('Demo mode is on');
   await button('Approve and publish').click();await text('Published a new version');
   await page.getByLabel('Demo role').selectOption('responder');
   await page.getByLabel('Demo ticket').selectOption('demo-32');
