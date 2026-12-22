@@ -8,7 +8,7 @@ While interning, we noticed that similar problems kept coming back on on-call ti
 
 Hindsight turns that fix into a short playbook and shows it on the next similar ticket. If it doesn't help, the engineer adds what was different, a reviewer approves it, and the next person gets the better version.
 
-**[Install Hindsight on your Jira site][install]** · [Privacy policy](https://gist.github.com/yashenv/15a8565eafb9aeb8de2e4fd7e4fc4546)
+**[Watch the 3-minute demo](https://youtu.be/6-TbmqIyy6s)** · **[Install Hindsight on your Jira site][install]** · [Privacy policy](https://gist.github.com/yashenv/15a8565eafb9aeb8de2e4fd7e4fc4546)
 
 ## What it does
 
