@@ -6,3 +6,4 @@ engine/target/
 src/engine-bytes.cjs
 *.tsbuildinfo
 .DS_Store
+demo-out/
