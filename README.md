@@ -6,42 +6,39 @@
 
 While interning, we noticed that similar problems kept coming back on on-call tickets. Someone had usually solved them already, but the fix was buried in the comments of an old ticket.
 
-Hindsight turns that fix into a short playbook. When a similar ticket arrives, the playbook appears on it. If it doesn't help, the engineer adds what was different about their ticket, a reviewer approves it, and the next person gets the better version.
+Hindsight turns that fix into a short playbook and shows it on the next similar ticket. If it doesn't help, the engineer adds what was different, a reviewer approves it, and the next person gets the better version.
 
-**[Install Hindsight on your Jira site][install]** · [Try it in five minutes](#try-it-in-jira) · [Privacy policy](https://gist.github.com/yashenv/15a8565eafb9aeb8de2e4fd7e4fc4546)
+**[Install Hindsight on your Jira site][install]** · [Privacy policy](https://gist.github.com/yashenv/15a8565eafb9aeb8de2e4fd7e4fc4546)
 
 ## What it does
 
-- **Suggests playbooks on the ticket.** The Hindsight panel compares a playbook's matching words with the ticket's summary and labels, and shows which words matched.
-- **Guides you one step at a time.** Answer the yes/no checks, follow the step you land on, and record **Helped**, **Didn't help** or **Not applicable**.
-- **Grows from real tickets.** A correction adds a new check in front of the step that fell short. Nothing that worked before is lost.
-- **Keeps people in charge.** Every new playbook and correction waits in **Review** until someone approves it.
-- **Shows its history.** Each version keeps its source ticket, the reason for the change and how often it helped.
-- **Works outside the panel.** Ask the Hindsight agent in Rovo, or connect a coding tool over MCP. Both can search playbooks before a ticket even exists.
+- **Suggests playbooks** on a ticket and shows which words matched.
+- **Guides you one step at a time,** then asks whether it helped.
+- **Grows from real tickets.** A correction adds a new check and keeps the steps that were already there.
+- **Keeps people in charge.** Nothing is published until someone approves it.
+- **Works outside the panel,** in Rovo and in coding tools over MCP, even before a ticket exists.
 
 ## Try it in Jira
 
-You need a Jira Cloud site where you can install apps, and a project where you are a **project admin**. Please use a test project.
+Use a test project where you're a project admin, with no Hindsight playbooks in it yet.
 
-1. [Install Hindsight][install], then create a ticket called `Photo export stuck at 0%`.
-2. Open the ticket and find the **Hindsight** panel. Go to **Playbooks** and select **Load fictional demo playbooks**. This button only appears in a project with no playbooks yet. It also turns on **demo mode**, so one person can try the whole loop.
-3. Go back to **This ticket**. "Exports stuck at 0%" is suggested because it matched *export* and *stuck*. Select **Open playbook**, then **Start on this ticket**.
-4. Record **Didn't help**, then select **Propose a correction**. For example:
-   - Question: `Is the worker picking up jobs?`
-   - If "Yes": `Inspect individual job errors before restarting the worker.`
-   - What the ticket told you: `The worker was healthy, so restarting it did not help.`
-5. Open **Review** and select **Approve and publish**. In demo mode you can approve your own change.
-6. Create a second ticket, `Export stuck after a deploy`. The same playbook now starts with your new check.
+1. **Set up.** [Install Hindsight][install], create a ticket called `Photo export stuck at 0%` and open the Hindsight panel on it.
+2. **Turn on demo mode.** In the panel, open **Playbooks** and select **Load fictional demo playbooks**. This adds sample playbooks and turns demo mode on.
+3. **Follow the playbook.** Go back to **This ticket**, select **Open playbook**, then **Start on this ticket**. Record **Didn't help**.
+4. **Improve it.** Select **Propose a correction**, add a yes/no question, the step that worked and why, then send it for review. Open **Review** and select **Approve and publish**.
+5. **See what changed.** Create another ticket called `Export stuck after a deploy`. The same playbook now starts with your question.
 
-**Demo mode is only for trying the app.** Normally, the person who proposed a change can't approve it. Select **Review → Turn off demo mode** to switch that rule back on.
+### What is demo mode?
+
+Normally, someone else has to approve your change. Demo mode lets you approve your own, so one person can try everything.
+
+- **Turn it on:** select **Load fictional demo playbooks**. There's no separate switch. The button only shows to project admins, while the project has no playbooks. If a proposal has already been sent for review, use a new project.
+- **Check it's on:** **Review** says "Demo mode is on."
+- **Turn it off:** select **Turn off demo mode** in **Review**. You can't turn it back on in that project.
 
 ## How playbooks branch
 
-You never have to fill in a whole decision tree. **You only write the side you saw.**
-
-- **A new playbook is one step:** what fixed your ticket. You can add a yes/no check, but only do that if you already know both sides.
-- **A correction starts from the step you ended on.** You write a yes/no question that is true for your ticket, and the step that worked for you.
-- **"Yes" leads to your new step. "No" keeps the step that was already there,** written by whoever hit that case earlier. All other branches stay the same.
+**You only write the side you saw.** A new playbook can be just one step. A correction adds a yes/no question in front of the step that didn't help: "Yes" leads to your new step, and "No" keeps the old one.
 
 For example, take a playbook for clipped text in an invoice preview. Version 2 has one check:
 
@@ -82,7 +79,7 @@ Hindsight has its own MCP server, so you can find and draft playbooks without op
 
 **1. A site admin turns the tools on.** In [Atlassian Administration](https://admin.atlassian.com), go to **Apps → Sites → your site → Connected apps → Hindsight**. On the **Details** page, find **Tools** and select **Enable tools**.
 
-**2. Connect your tool** to this address, using HTTP transport:
+**2. Connect your tool** to this address, using HTTP transport. It's the same for everyone:
 
 ```text
 https://mcp.atlassian.com/forge/a9a9a507-3d4f-42ae-a002-3675e05a310a
@@ -94,7 +91,7 @@ In Claude Code:
 claude mcp add --transport http hindsight https://mcp.atlassian.com/forge/a9a9a507-3d4f-42ae-a002-3675e05a310a
 ```
 
-Then run `/mcp`, choose **hindsight** and sign in with your Atlassian account.
+Then run `/mcp`, choose **hindsight**, sign in with your Atlassian account and pick your site. You only see what your Jira account already allows.
 
 The address isn't tied to one tool. Others that support remote MCP servers with sign-in, such as Cursor, Codex and VS Code, should be able to use it too. We have only tested Claude Code.
 
@@ -116,70 +113,21 @@ Rovo and MCP share the same seven tools:
 
 ```mermaid
 flowchart LR
-  P["Jira issue panel<br>Next.js, React"] --> F
+  P["Jira panel<br>Next.js, React"] --> F
   R["Rovo agent"] --> F
   M["Coding tools over MCP"] --> F
   F["Forge functions<br>check Jira permissions"] --> E["Rust engine<br>WebAssembly"]
   F --> K[("Forge storage")]
 ```
 
-- **One set of rules.** Matching, branching, review and outcome counts live in a Rust engine compiled to WebAssembly. The panel, Rovo, MCP and the local demo all use it.
-- **Your own Jira permissions.** The app asks for two scopes, `read:jira-work` and `storage:app`. It reads Jira as you, so you can't use it to reach a ticket or project you can't already see.
-- **Project admins review.** A Jira admin who isn't also an admin of that project doesn't get the review buttons.
-- **No overwritten changes.** Every save is a new record. If two people save at once, the second is asked to refresh.
-- **No outside servers.** The app stores its data in Forge storage and makes no calls to servers of ours.
-
-| Folder | Contents |
-| --- | --- |
-| `engine/` | Rust engine |
-| `pages/`, `styles/` | Panel interface |
-| `src/` | Forge functions, and the tools shared by Rovo and MCP |
-| `rovo/` | Instructions for the Rovo agent |
-| `tools/`, `test/` | Build scripts, local demo server and tests |
-| `manifest.yml` | Forge modules, tools and permissions |
-
-## Run it locally
-
-The local demo uses made-up tickets and needs no Jira account. You need Node.js 22 or later and [Rust](https://rustup.rs).
-
-```bash
-npm ci
-rustup target add wasm32-unknown-unknown
-npm run build:demo
-npm start
-```
-
-Open http://127.0.0.1:3000. Use the **Role** menu to switch between responder and reviewer. This server is only for the demo: it has no real sign-in, so don't host it publicly. Rovo and MCP aren't part of the local demo.
-
-Run the tests after building:
-
-```bash
-npm test
-npm run typecheck
-CHROMIUM_PATH=/path/to/chrome npm run test:browser
-```
-
-## Deploy your own copy
-
-You need the [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/), signed in to your own Atlassian account. Do the local setup above first, then run:
-
-```bash
-forge register "Hindsight"
-npm run build:forge
-forge lint
-forge deploy
-forge install
-```
-
-`forge register` replaces the app ID in `manifest.yml` with your own. Your MCP address ends with that new ID.
+The Rust engine decides what matches, how playbooks branch and who can approve. The panel, Rovo and MCP all use it, so the rules are the same everywhere. The app keeps its data in Forge storage and makes no calls to servers of ours.
 
 ## Good to know
 
-- **Matching is simple on purpose.** One matching word is enough to suggest a playbook, and those with more matches come first. The panel doesn't use AI to match.
-- **Playbooks need a refresh.** After 90 days without an approved change, a playbook is marked **Review overdue** and is no longer suggested.
-- **Outcomes are self-reported.** With fewer than five reports, treat the numbers as a hint.
-- **Hindsight never runs anything on your systems.** It only shows steps for a person to follow.
-- **Approved playbooks are visible to everyone who can see the project's tickets.** Keep customer details and secrets out of them.
-- **There is a size limit.** Each project can hold up to 300 saved changes or about 200 KB of data. At the limit the app stops saving instead of deleting history.
+- Hindsight only shows steps. It never runs anything on your systems.
+- One matching word is enough to suggest a playbook. The panel doesn't use AI to match.
+- A playbook stops being suggested after 90 days without an approved change.
+- Everyone who can see the project's tickets can see its approved playbooks, so keep secrets and customer details out.
+- Each project can hold up to 300 saved changes or about 200 KB of data.
 
 [install]: https://developer.atlassian.com/console/install/a9a9a507-3d4f-42ae-a002-3675e05a310a?signature=AYABeBTDa1mRBnhaXt50PdDUPQgAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB2YKVmKwjG%2BFGpQxjcz6mVgAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAzeP9pzST5r7mm%2FRgIBEIA7l1WgmN%2FoOgtV%2BLOYt7aAVippcrcRPO23rYMQddyI3fOLi%2Fv4dQZAaVi0wSVHiytxOzhfcAUDwUMahXYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgH1iZg5t7qtk7ILwF3nZCz2AAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMa9RduWvOxY%2BKJEifAgEQgDviaZhYicx2TXfI6%2FY%2FObM9a6QqW4NGK6RzOcU704nXwiIIlWRSwIgcA%2F444iMbDBi4L5%2FXfM3wDfuSbAAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAbZ8zGERrBG8fAELUwd1s0EAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy0OsxFSI4IL2qEzjUCARCAOwsqHNO81HLAJU9kCCXoTiIWyLj56PybTj5%2FhP9v77nVg2jHtmpAcUsCHDYlCh%2FygKOVUiwdYtMOu4tiAgAAAAAMAAAQAAAAAAAAAAAAAAAAAANUevKkU7rJiDfzGpZeuX7%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJp3%2BVo8G3bVW6h9IR9UU86hw%2FKz1cUzhprDGGj1JVN%2BhYFclplaVeE5S8cCt7n4ccuqHiMRMmUq3uC7rufmb56xes%3D&product=jira
